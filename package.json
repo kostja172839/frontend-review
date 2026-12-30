@@ -1,0 +1,13 @@
+{
+  "name": "frontend-review",
+  "version": "0.5.1",
+  "description": "Agent and CLI review of customer journeys, frontend changes and release risks",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "Konstantin Arkhipov",
+  "repository": "github:kostja172839/frontend-review",
+  "bin": { "frontend-review": "./frontend-review.mjs" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test" }
+}

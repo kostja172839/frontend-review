@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pickup note · Frontend Review example</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 48px 16px;
+        background: #eaf0f3;
+        color: #172f3b;
+        font: 16px/1.5 system-ui, sans-serif;
+      }
+      main {
+        width: 480px;
+        margin: auto;
+        padding: 28px;
+        background: white;
+        border-radius: 12px;
+        border-top: 5px solid #007465;
+      }
+      h1 { font-size: 24px; margin: 0 0 24px; }
+      input {
+        display: block;
+        width: 100%;
+        margin: 8px 0;
+        padding: 10px;
+        border: 1px solid #647581;
+        border-radius: 4px;
+        font: inherit;
+        color: inherit;
+      }
+      #hint { color: #999999; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <!-- Intentionally flawed practice page. See docs/quickstart.md. -->
+    <main>
+      <h1>Pickup instructions</h1>
+      <span>Note for the driver</span>
+      <input id="note" type="text" maxlength="80" aria-describedby="hint">
+      <p id="hint">Up to 80 characters.</p>
+    </main>
+  </body>
+</html>

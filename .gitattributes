@@ -1,0 +1,4 @@
+* text=auto eol=lf
+skills/frontend-review/** -text
+benchmark/original/** -text
+benchmark/lock.json -text

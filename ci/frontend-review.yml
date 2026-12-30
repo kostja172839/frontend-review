@@ -1,0 +1,120 @@
+name: Frontend Review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      payload: ${{ steps.review.outputs.payload }}
+    env:
+      FR_HEAD: ${{ github.event.pull_request.head.sha }}
+      FR_BASE: ${{ github.event.pull_request.base.sha }}
+      FR_AUTO: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' && vars.FR_STATIC_ONLY != 'true' }}
+    steps:
+      - name: Load the reviewer from the target commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          path: trusted
+      - name: Check out the exact PR head with history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: source
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Review and summarize
+        id: review
+        shell: bash
+        working-directory: source
+        run: |
+          set -euo pipefail
+          ENGINE="$GITHUB_WORKSPACE/trusted/.agents/skills/frontend-review/scripts/frontend-review.mjs"
+          SUMMARY="$GITHUB_WORKSPACE/trusted/.github/frontend-review/summary.mjs"
+          if [[ ! -f "$ENGINE" || ! -f "$SUMMARY" ]]; then
+            echo "Frontend Review must be installed in the target branch first." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          [[ "$(git rev-parse HEAD)" == "$FR_HEAD" ]]
+          BASE="$(git merge-base "$FR_BASE" "$FR_HEAD")"
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          mode=extended
+          if [[ "$FR_AUTO" == true ]]; then
+            export FR_PLAYWRIGHT_ROOT="$RUNNER_TEMP/frontend-review-tools"
+            export FR_CHROMIUM=/usr/bin/google-chrome
+            prepare() {
+              (cd "$RUNNER_TEMP" && npm install --prefix "$FR_PLAYWRIGHT_ROOT" --no-audit --no-fund --ignore-scripts playwright@1.58.2 pnpm@10.32.0) || return 1
+              if [[ -f pnpm-lock.yaml ]]; then
+                "$FR_PLAYWRIGHT_ROOT/node_modules/.bin/pnpm" install --frozen-lockfile --ignore-scripts || return 1
+              elif [[ -f package-lock.json || -f npm-shrinkwrap.json ]]; then
+                npm ci --ignore-scripts --no-audit --no-fund || return 1
+              fi
+            }
+            if prepare > /dev/null 2>&1; then
+              mode=auto
+            else
+              mode=fallback
+            fi
+          fi
+          flag=--extended
+          if [[ "$mode" == auto ]]; then flag=--auto; fi
+          code=0
+          # Never turn project stdout into runner commands or a PR comment.
+          env -u GITHUB_ENV -u GITHUB_OUTPUT -u GITHUB_PATH -u GITHUB_STEP_SUMMARY \
+            node "$ENGINE" --repo . --base "$BASE" "$flag" --out "$RUNNER_TEMP/review.json" \
+            > /dev/null 2>&1 || code=$?
+          node "$SUMMARY" "$RUNNER_TEMP/review.json" "$mode" "$code"
+      - name: Apply the review exit status after writing the summary
+        env:
+          FR_CODE: ${{ steps.review.outputs.code }}
+        run: |
+          case "$FR_CODE" in
+            0) exit 0 ;;
+            1) exit 1 ;;
+            *) exit 2 ;;
+          esac
+
+  comment:
+    needs: review
+    if: >-
+      ${{ !cancelled() && needs.review.outputs.payload != '' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out only the trusted reporter
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/frontend-review
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Create or refresh the bot's own comment
+        env:
+          FR_PAYLOAD: ${{ needs.review.outputs.payload }}
+          FR_HEAD: ${{ github.event.pull_request.head.sha }}
+          FR_PR: ${{ github.event.pull_request.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/frontend-review/comment.mjs

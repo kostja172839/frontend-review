@@ -1,0 +1,4 @@
+interface:
+  display_name: "Frontend Review"
+  short_description: "Проверить изменения и сценарии пользователей в браузере"
+  default_prompt: "Use $frontend-review to review this project automatically, reproduce user-facing regressions and report actionable fixes."

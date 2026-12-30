@@ -1,0 +1,621 @@
+{
+  "columns": [
+    "signals",
+    "distinctWithinSlice",
+    "TP",
+    "FP",
+    "ENV",
+    "UNK"
+  ],
+  "all": [
+    98,
+    30,
+    54,
+    16,
+    20,
+    8
+  ],
+  "perProject": {
+    "mermaid": {
+      "results": [
+        11,
+        6,
+        7,
+        4,
+        0,
+        0
+      ],
+      "covered": [
+        "runtime",
+        "network",
+        "forms",
+        "layout",
+        "names",
+        "images",
+        "contrast",
+        "keyboard",
+        "meta",
+        "responsive"
+      ],
+      "skipped": [
+        "links",
+        "navigation",
+        "recovery",
+        "gateway",
+        "empty",
+        "journey",
+        "ordering",
+        "resilience",
+        "modules",
+        "dialogs",
+        "bounds"
+      ],
+      "sourceChecks": [],
+      "changedFiles": [
+        "src/lib/components/View.svelte",
+        "src/routes/edit/+page.svelte"
+      ],
+      "engineExit": 1,
+      "mode": "--head-dist"
+    },
+    "ngx": {
+      "results": [
+        18,
+        7,
+        12,
+        4,
+        1,
+        1
+      ],
+      "covered": [
+        "runtime",
+        "network",
+        "forms",
+        "layout",
+        "names",
+        "images",
+        "contrast",
+        "keyboard",
+        "meta",
+        "navigation",
+        "responsive"
+      ],
+      "skipped": [
+        "links",
+        "recovery",
+        "gateway",
+        "empty",
+        "journey",
+        "ordering",
+        "resilience",
+        "modules",
+        "dialogs",
+        "bounds"
+      ],
+      "sourceChecks": [],
+      "changedFiles": [
+        "docs/main.ts",
+        "scripts/docs/build-docs.ts"
+      ],
+      "engineExit": 1,
+      "mode": "--url"
+    },
+    "svg": {
+      "results": [
+        3,
+        1,
+        1,
+        0,
+        2,
+        0
+      ],
+      "covered": [
+        "runtime",
+        "network",
+        "forms",
+        "layout",
+        "names",
+        "contrast",
+        "keyboard",
+        "meta",
+        "responsive"
+      ],
+      "skipped": [
+        "links",
+        "images",
+        "navigation",
+        "recovery",
+        "gateway",
+        "empty",
+        "journey",
+        "ordering",
+        "resilience",
+        "modules",
+        "dialogs",
+        "bounds"
+      ],
+      "sourceChecks": [],
+      "changedFiles": [
+        "gulpfile.js",
+        "package.json",
+        "src/js/svgo-worker/index.js"
+      ],
+      "engineExit": 0,
+      "mode": "--head-dist"
+    },
+    "rjsf": {
+      "results": [
+        6,
+        2,
+        4,
+        0,
+        2,
+        0
+      ],
+      "covered": [
+        "runtime",
+        "network",
+        "forms",
+        "layout",
+        "names",
+        "contrast",
+        "keyboard",
+        "meta",
+        "responsive"
+      ],
+      "skipped": [
+        "links",
+        "images",
+        "navigation",
+        "recovery",
+        "gateway",
+        "empty",
+        "journey",
+        "ordering",
+        "resilience",
+        "modules",
+        "dialogs",
+        "bounds"
+      ],
+      "sourceChecks": [],
+      "changedFiles": [
+        "packages/validator-cfworker/package.json"
+      ],
+      "engineExit": 1,
+      "mode": "--head-dist"
+    },
+    "jspaint": {
+      "results": [
+        12,
+        2,
+        8,
+        0,
+        4,
+        0
+      ],
+      "covered": [
+        "runtime",
+        "network",
+        "layout",
+        "names",
+        "images",
+        "contrast",
+        "keyboard",
+        "meta",
+        "responsive"
+      ],
+      "skipped": [
+        "links",
+        "forms",
+        "navigation",
+        "recovery",
+        "gateway",
+        "empty",
+        "journey",
+        "ordering",
+        "resilience",
+        "modules",
+        "dialogs",
+        "bounds"
+      ],
+      "sourceChecks": [],
+      "changedFiles": [],
+      "engineExit": 0,
+      "mode": "--head-dist"
+    },
+    "fluid": {
+      "results": [
+        9,
+        3,
+        8,
+        0,
+        1,
+        0
+      ],
+      "covered": [
+        "runtime",
+        "network",
+        "forms",
+        "layout",
+        "names",
+        "keyboard",
+        "meta"
+      ],
+      "skipped": [
+        "links",
+        "images",
+        "contrast",
+        "navigation",
+        "responsive",
+        "recovery",
+        "gateway",
+        "empty",
+        "journey",
+        "ordering",
+        "resilience",
+        "modules",
+        "dialogs",
+        "bounds"
+      ],
+      "sourceChecks": [],
+      "changedFiles": [],
+      "engineExit": 1,
+      "mode": "--head-dist"
+    },
+    "maker": {
+      "results": [
+        13,
+        3,
+        6,
+        0,
+        2,
+        5
+      ],
+      "covered": [
+        "runtime",
+        "network",
+        "forms",
+        "layout",
+        "names",
+        "contrast",
+        "keyboard",
+        "meta",
+        "responsive"
+      ],
+      "skipped": [
+        "links",
+        "images",
+        "navigation",
+        "recovery",
+        "gateway",
+        "empty",
+        "journey",
+        "ordering",
+        "resilience",
+        "modules",
+        "dialogs",
+        "bounds"
+      ],
+      "sourceChecks": [
+        "interaction",
+        "state"
+      ],
+      "changedFiles": [
+        "src/components/Dropdown.jsx",
+        "src/components/ItemTile.jsx",
+        "src/components/SavedItemPane.jsx",
+        "src/config.js"
+      ],
+      "engineExit": 1,
+      "mode": "--head-dist"
+    },
+    "reveal": {
+      "results": [
+        10,
+        2,
+        3,
+        1,
+        6,
+        0
+      ],
+      "covered": [
+        "runtime",
+        "network",
+        "links",
+        "layout",
+        "names",
+        "images",
+        "keyboard",
+        "meta",
+        "responsive"
+      ],
+      "skipped": [
+        "forms",
+        "contrast",
+        "navigation",
+        "recovery",
+        "gateway",
+        "empty",
+        "journey",
+        "ordering",
+        "resilience",
+        "modules",
+        "dialogs",
+        "bounds"
+      ],
+      "sourceChecks": [],
+      "changedFiles": [
+        "js/reveal.js",
+        "test/test.html"
+      ],
+      "engineExit": 1,
+      "mode": "--url"
+    },
+    "vue": {
+      "results": [
+        8,
+        4,
+        5,
+        1,
+        1,
+        1
+      ],
+      "covered": [
+        "runtime",
+        "network",
+        "forms",
+        "layout",
+        "names",
+        "contrast",
+        "keyboard",
+        "meta",
+        "responsive"
+      ],
+      "skipped": [
+        "links",
+        "images",
+        "navigation",
+        "recovery",
+        "gateway",
+        "empty",
+        "journey",
+        "ordering",
+        "resilience",
+        "modules",
+        "dialogs",
+        "bounds"
+      ],
+      "sourceChecks": [],
+      "changedFiles": [],
+      "engineExit": 1,
+      "mode": "--url"
+    },
+    "draw": {
+      "results": [
+        8,
+        0,
+        0,
+        6,
+        1,
+        1
+      ],
+      "covered": [
+        "runtime",
+        "network",
+        "forms",
+        "layout",
+        "names",
+        "images",
+        "contrast",
+        "keyboard",
+        "meta",
+        "responsive",
+        "recovery",
+        "gateway"
+      ],
+      "skipped": [
+        "links",
+        "navigation",
+        "empty",
+        "journey",
+        "ordering",
+        "resilience",
+        "modules",
+        "dialogs",
+        "bounds"
+      ],
+      "sourceChecks": [],
+      "changedFiles": [],
+      "engineExit": 0,
+      "mode": "--url"
+    }
+  },
+  "byRule": {
+    "BUTTON_NAME": [
+      2,
+      2,
+      2,
+      0,
+      0,
+      0
+    ],
+    "FIELD_NAME": [
+      13,
+      5,
+      13,
+      0,
+      0,
+      0
+    ],
+    "LOW_CONTRAST": [
+      12,
+      8,
+      11,
+      0,
+      0,
+      1
+    ],
+    "MOBILE_ACTION": [
+      23,
+      2,
+      3,
+      15,
+      0,
+      5
+    ],
+    "BLOCKED_REQUEST": [
+      9,
+      0,
+      0,
+      0,
+      9,
+      0
+    ],
+    "LINK_NAME": [
+      4,
+      3,
+      4,
+      0,
+      0,
+      0
+    ],
+    "IMAGE_NAME": [
+      12,
+      4,
+      12,
+      0,
+      0,
+      0
+    ],
+    "INVISIBLE_FOCUS": [
+      2,
+      2,
+      2,
+      0,
+      0,
+      0
+    ],
+    "PAGE_EXCEPTION": [
+      4,
+      0,
+      0,
+      0,
+      4,
+      0
+    ],
+    "HORIZONTAL_SCROLL": [
+      1,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "LOCAL_RESOURCE": [
+      2,
+      0,
+      0,
+      0,
+      2,
+      0
+    ],
+    "ZOOM_DISABLED": [
+      4,
+      3,
+      3,
+      0,
+      0,
+      1
+    ],
+    "NO_LANG": [
+      2,
+      2,
+      2,
+      0,
+      0,
+      0
+    ],
+    "BROKEN_IMAGE": [
+      5,
+      0,
+      0,
+      0,
+      5,
+      0
+    ],
+    "HIDDEN_FOCUS": [
+      1,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "TAB_ORDER": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "API_FEEDBACK": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ]
+  },
+  "coverage": {
+    "runtime": 10,
+    "network": 10,
+    "forms": 8,
+    "layout": 10,
+    "names": 10,
+    "images": 5,
+    "contrast": 8,
+    "keyboard": 10,
+    "meta": 10,
+    "responsive": 9,
+    "navigation": 1,
+    "links": 1,
+    "recovery": 1,
+    "gateway": 1
+  },
+  "byKind": {
+    "a11y": [
+      53,
+      28,
+      50,
+      0,
+      0,
+      3
+    ],
+    "functional": [
+      21,
+      0,
+      0,
+      16,
+      0,
+      5
+    ],
+    "layout": [
+      4,
+      2,
+      4,
+      0,
+      0,
+      0
+    ],
+    "other": [
+      20,
+      0,
+      0,
+      0,
+      20,
+      0
+    ]
+  }
+}

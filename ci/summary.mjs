@@ -63,6 +63,7 @@ const hints = {
 }
 const statusText = {
   pass: 'Пройдено',
+  info: 'Рекомендация',
   skip: 'Пропуск',
   warn: 'Проверить',
   fail: 'Не пройдено',
@@ -153,7 +154,7 @@ export function render(payload, head) {
   } else lines.push('Отчёт не получен. Проверьте конфигурацию и доступность исходников.')
   const tips = new Set()
   if (mode === 'fallback') tips.add('Проверьте установку по lock-файлу и доступность реестра пакетов.')
-  for (const s of ['error', 'fail', 'warn'])
+  for (const s of ['error', 'fail', 'warn', 'info'])
     for (const [id, status] of rows) {
       if (status !== s || tips.size >= 3) continue
       if (s === 'error')

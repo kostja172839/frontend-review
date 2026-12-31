@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolveChromium, startLocalFactory } from './launch.mjs'
 import { inspectForms } from './forms.mjs'
 import { snapshotActions, inspectMobile } from './mobile-panels.mjs'
+import { diagnose } from './mobile-evidence.mjs'
 
 import { localFile } from './static-file.mjs'
 import { activeChecks } from './probe-suite.mjs'
@@ -37,7 +38,7 @@ const item = (id, title, findings, summary, skip = false) => ({
 const problem = (code, message, fix, level = 'error') => ({ code, message, fix, level })
 function fold(list) {
   const groups = new Map(),
-    rank = { skip: 0, pass: 1, warn: 2, fail: 3, error: 4 }
+    rank = { skip: 0, pass: 1, info: 1.5, warn: 2, fail: 3, error: 4 }
   for (const { checks, width, route } of list)
     for (const check of checks) {
       if (!groups.has(check.id))
@@ -90,7 +91,7 @@ async function settle(page) {
 }
 async function visit(
   browser,
-  { url, staticRoot, assetRoot, isolated, width, inject, evidence, route, desktop, replay }
+  { url, staticRoot, assetRoot, isolated, width, inject, evidence, route, desktop, replay, actionLabels }
 ) {
   const context = await browser.newContext({
     viewport: { width, height: width < 500 ? 844 : 900 },
@@ -239,7 +240,7 @@ async function visit(
         developerHelp: /\b(?:npm run|pnpm|yarn|bun run) (?:dev|start)\b/.test(text),
         error:
           has('[role=alert]') ||
-          /не удалось|повторить|try again|retry|service unavailable|went wrong|failed to load|ошибка загрузки/i.test(
+          /не удалось|повторить|try again|retry|service unavailable|went wrong|failed to load|ошибка загрузки|\berror (?:while )?loading (?:the )?(?:page|data|content)\b|\bplease (?:try )?refresh(?:ing)? (?:this |the )?page\b/i.test(
             text
           ),
         broken,
@@ -280,6 +281,14 @@ async function visit(
       return { apiCount, state, errors, failed: [...failed], restored, substitutions }
     }
     state.actions = await snapshotActions(page)
+    // The later Tab audit can scroll the page or a clipped ancestor. Capture
+    // initial geometry while the two inventories are still comparable.
+    const mobileGeometry = desktop?.actions
+      ? await page.evaluate(
+          diagnose,
+          desktop.actions.map(({ selector, name }) => ({ selector, name }))
+        )
+      : undefined
     if (evidence) {
       mkdirSync(evidence, { recursive: true })
       writeFileSync(
@@ -414,32 +423,60 @@ async function visit(
             staticRoot: assetRoot,
             replay,
             evidence,
-            observe: async (p) => {
-              observed.push(...(await snapshotActions(p)))
+            observe: async (p, via) => {
+              observed.push(...(await snapshotActions(p)).map((a) => ({ ...a, via })))
             },
           },
           errors || missingAPI || denied ? 'Начальная загрузка не прошла контроль.' : null
         )
         checks.push(...nav)
       }
-      const { details, missing } = await inspectMobile(
+      const { details } = await inspectMobile(
         page,
         desktop.actions,
         state.actions,
         capture,
         localAsset,
-        observed
+        observed,
+        { actionLabels, mobileGeometry }
       )
-      const differences = missing.slice(0, 5).map((selector) => ({
+      const actionable = details.unresolved.filter((a) => a.reason !== 'hidden-mode')
+      details.modeLimited = details.unresolved.length - actionable.length
+      // Both controls require setup. Keep the evidence, but do not claim a
+      // width-specific difference while neither side offers the action.
+      const candidates = actionable.filter((a) => !(a.desktopDisabled && a.reason === 'disabled'))
+      details.disabledBoth = actionable.length - candidates.length
+      details.omittedExamples = Math.max(0, candidates.length - 5)
+      const attempts = details.panels.map((p, i) => ({
+        panel: i + 1,
+        kind: p.kind,
+        selector: p.selector,
+        status: p.status,
+        parent: p.parent,
+        ...(p.label ? { label: p.label } : {}),
+      }))
+      const differences = candidates.slice(0, 5).map(({ selector, ...observation }) => ({
         ...problem(
           'MOBILE_ACTION',
-          'На экране 390 px не подтверждён доступ к элементу с такой подписью.',
-          'Проверьте доступность действия через меню или другую точку входа.',
-          'warning'
+          'При 390 px путь к действию не подтверждён.' +
+            (observation.reason === 'clipped'
+              ? ' Элемент за границей контейнера.'
+              : observation.reason === 'offscreen'
+                ? ' Элемент за границей окна.'
+                : observation.desktopCovered
+                  ? ' Перепроверьте перекрытие на широком экране.'
+                  : ''),
+          'Сверьте назначение ссылок и результат действия. Проверьте другой способ доступа вручную.',
+          'info'
         ),
         selector,
+        advisory: true,
+        recovery: { ...observation, attempts, limited: details.limited },
         steps:
-          'Найти элемент по селектору при 1366 px и проверить доступность того же действия при 390 px, в том числе через панель.',
+          'Найти элемент при 1366 px. При 390 px повторить пути из раздела «Видимые действия». ' +
+          (attempts.length
+            ? 'Проверено переключателей — ' + attempts.length + '.'
+            : 'Подходящих переключателей в основном обходе нет.'),
       }))
       const opened = details.panels.filter((p) => p.status === 'opened').length
       const clipped = details.panels.filter((p) => p.overflowPx)
@@ -477,17 +514,23 @@ async function visit(
             '.'
           : '') +
         (details.observed ? ' Учтён отдельный обход меню после раскрытия.' : '') +
-        ' Сравнивались подписи, выполнение действий не проверялось.' +
+        ' Совпадение подписи или адреса не доказывает результат действия.' +
+        (details.modeLimited ? ' Скрыты в явно ограниченном режиме — ' + details.modeLimited + '.' : '') +
+        (details.disabledBoth ? ' Отключены в обоих окнах — ' + details.disabledBoth + '.' : '') +
+        (details.omittedExamples
+          ? ' За пределами пяти примеров — ' + details.omittedExamples + '. Полный список ниже.'
+          : '') +
         (clipped.length ? ' Выход за экран у панелей — ' + clipped.length + '.' : '') +
         (details.limited ? ' Обход ограничен.' : '')
       checks.push({
         ...item(
           'responsive',
-          'Сохранение действий на телефоне',
+          'Доступ к действиям в узком окне',
           differences,
           summary,
           !details.desktop && !differences.length
         ),
+        ...(details.unresolved.length && !clipped.length ? { status: 'info' } : {}),
         details,
       })
     }
@@ -550,6 +593,7 @@ export async function reviewBrowser(project, dirs, opts, notes) {
         replay: !index && (app || opts.url) ? new Map() : null,
         staticRoot: app || opts.url ? null : staticRoot,
         assetRoot: opts.url ? null : staticRoot,
+        actionLabels: opts.actionLabels,
         isolated: !!app,
         route,
       }

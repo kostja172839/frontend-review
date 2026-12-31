@@ -155,16 +155,18 @@ function inventory() {
 async function start(ctx, details) {
   const page = await ctx.fresh()
   let state = await page.evaluate(inventory)
+  const via = []
   if (state.close) {
     const close = page.locator(state.close)
     if (await ctx.safe(close)) {
       await close.click({ timeout: 800 })
+      via.push({ kind: 'dismiss', selector: state.close })
       await ctx.pause(page, 470)
       state = await page.evaluate(inventory)
       if (!state.blocked) details.dismissed = true
     }
   }
-  return { page, state }
+  return { page, state, via }
 }
 
 export async function probeNavigation(ctx) {
@@ -175,9 +177,9 @@ export async function probeNavigation(ctx) {
   const warning = (code, selector, message, steps, fix) =>
     findings.push({ level: 'warning', code, selector, message, steps, fix })
   const steps = 'Открыть узкий экран. '
-  let { page, state } = await start(ctx, details)
+  let { page, state, via } = await start(ctx, details)
   if (state.blocked) return { navigation }
-  if (details.dismissed) await ctx.observe?.(page)
+  if (details.dismissed) await ctx.observe?.(page, via)
   if (state.links) navigation.tested++
   if (state.clips.length) {
     details.clipped = state.clips.slice(0, 10)
@@ -195,7 +197,7 @@ export async function probeNavigation(ctx) {
   details.limited = state.menus.length > candidates.length
   for (const [index, menu] of candidates.entries()) {
     try {
-      if (index) ({ page, state } = await start(ctx, details))
+      if (index) ({ page, state, via } = await start(ctx, details))
       const target = state.menus?.find((m) => m.selector === menu.selector && m.label === menu.label)
       if (!target) continue
       const trigger = page.locator(target.selector)
@@ -208,7 +210,7 @@ export async function probeNavigation(ctx) {
       if (!added.length) continue
       details.opened++
       navigation.tested++
-      await ctx.observe?.(page)
+      await ctx.observe?.(page, [...via, { kind: 'menu', selector: target.selector, caption: target.label }])
       const evidence = await ctx.shot(page, 'menu-open-' + (index + 1))
       details.panels.push({ selector: target.selector, added: added.length, evidence })
       const collision = after.overlaps.find((item) => added.includes(item.selector))

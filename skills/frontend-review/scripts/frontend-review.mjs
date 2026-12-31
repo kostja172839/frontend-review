@@ -22,6 +22,7 @@ node frontend-review.mjs --repo DIR [--base REF | --all] [параметры]
   --url URL                      локальное приложение для --auto, GET/HEAD
   --routes /cart,/orders         до 4 дополнительных путей для --auto
   --evidence DIR                 снимки экранов --auto в новом каталоге
+  --action-labels                короткие подписи путей в отчёте, только для тестовых данных
   --base-dist DIR --head-dist DIR готовые сборки Vite с манифестами
   --auto --check browser --head-dist DIR  готовая статика с index.html без сборки
   --entry KEY                    ключ входа Vite, если их несколько
@@ -55,7 +56,7 @@ const strings = [
   'routes',
   'evidence',
 ]
-const flags = ['all', 'build', 'json', 'force', 'strict', 'auto', 'extended']
+const flags = ['all', 'build', 'json', 'force', 'strict', 'auto', 'extended', 'action-labels']
 const options = Object.fromEntries([
   ...strings.map((k) => [k, { type: 'string' }]),
   ...flags.map((k) => [k, { type: 'boolean' }]),
@@ -84,7 +85,7 @@ function configure(v, preset) {
   if (v.auto && preset) throw Error('Для автоматической проверки достаточно --auto.')
   if (check.some((s) => ['types', 'tests', 'browser'].includes(s)) && !v.auto)
     throw Error('Для проверки в браузере или выполнения проекта нужен --auto.')
-  if ((v.url || v.routes || v.evidence) && !check.includes('browser'))
+  if ((v.url || v.routes || v.evidence || v['action-labels']) && !check.includes('browser'))
     throw Error('Добавь --auto и проверку browser.')
   if (v.url) localUrl(v.url)
   const routes = v.routes?.split(',') || []
@@ -98,6 +99,7 @@ function configure(v, preset) {
     routes: [...new Set(routes)],
     url: v.url,
     evidence: v.evidence && resolve(v.evidence),
+    actionLabels: v['action-labels'],
     repo: v.repo,
     base: v.base,
     all: v.all,

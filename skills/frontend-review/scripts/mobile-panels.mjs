@@ -1,5 +1,8 @@
-// Runtime-only action names. Only counts, mechanism identifiers and structural
-// selectors cross into the report. Never inject page labels back into selectors.
+import { probeSlides } from './mobile-slides.mjs'
+import { diagnose, trackActions } from './mobile-evidence.mjs'
+
+// Keep page data in memory. Report structural selectors, never raw URLs.
+// Only --action-labels opts into short captions on synthetic test pages.
 function inventory(interactive) {
   const selector = (el) => {
     const path = []
@@ -46,6 +49,31 @@ function inventory(interactive) {
       .join(' ')
   const label = (el) => norm(el.getAttribute('aria-label') || el.title || byId(el))
   const actionQuery = 'button,a[href],select,input,[role=button],[role=menuitem]'
+  function destination(el) {
+    if (!el.matches('a[href]') || el.matches('[download],[onclick],[role=button],[role=menuitem]')) return
+    const raw = el.getAttribute('href').trim()
+    if (!raw || raw === '#') return
+    try {
+      const url = new URL(el.href)
+      if (!/^https?:$/.test(url.protocol) || url.username || url.password) return
+      // Keep the original encoding, duplicate keys, order, fragment and application state.
+      const parts = url.search
+        .slice(1)
+        .split('&')
+        .filter((pair) => !/^utm_(?:source|medium|campaign|content|term|id)(?:=|$)/i.test(pair))
+      url.search = parts.join('&')
+      return url.href
+    } catch {
+      return
+    }
+  }
+  function hit(el) {
+    const r = el.getBoundingClientRect()
+    const x = r.left + r.width / 2,
+      y = r.top + r.height / 2
+    if (y < 0 || y >= innerHeight) return null
+    return el.contains(document.elementFromPoint(x, y))
+  }
   function actions(root) {
     const found = []
     for (const el of root.querySelectorAll(actionQuery)) {
@@ -54,9 +82,13 @@ function inventory(interactive) {
       const text = el.matches('button,a,[role=button],[role=menuitem]') ? norm(el.innerText) : ''
       const referenced = norm(byId(el))
       const name = explicit || referenced || (text.length <= 60 ? text : '')
-      if (!name) continue
+      const href = destination(el)
+      if (!name && !href) continue
       found.push({
         name,
+        href,
+        hit: hit(el),
+        link: el.matches('a[href]'),
         explicit: !!explicit,
         // Avoid treating a compound card, split badge or changing counter as a stable short label.
         simple:
@@ -66,7 +98,10 @@ function inventory(interactive) {
               (n) => (n.nodeType === 3 || n instanceof HTMLElement) && norm(n.textContent)
             ).length === 1),
         selector: selector(el),
-        disabled: el.matches(':disabled,[aria-disabled=true i]'),
+        disabled:
+          el.matches(':disabled') ||
+          !!el.closest('[aria-disabled=true i]') ||
+          getComputedStyle(el).pointerEvents === 'none',
       })
       if (found.length === 200) break
     }
@@ -89,23 +124,68 @@ function inventory(interactive) {
   }
   window.addEventListener('submit', guard, true)
   window.navigation?.addEventListener('navigate', guard, true)
+  const viewMenu = (el) =>
+    el.matches('[role=button][aria-haspopup=menu]:not([href]),button[aria-haspopup=menu]') &&
+    /^(?:view|layout|panels|window|display|вид|окно|панели)(?:\s*\([^)]*\))?$/iu.test(
+      label(el) || norm(el.innerText)
+    )
+  const inlineHandler = (el) =>
+    [el, ...el.querySelectorAll('*')].some((n) => n.getAttributeNames().some((a) => a.startsWith('on')))
+  function menuLabel(el) {
+    if (
+      !el.matches('label[for]') ||
+      el.closest('form,a,[href],[inert],[aria-disabled=true i]') ||
+      el.querySelector('input,button,select,textarea,a,[role=button],[href],[contenteditable]') ||
+      inlineHandler(el)
+    )
+      return
+    const c = el.control
+    const title = norm(label(el) || el.textContent)
+    if (
+      !/^(?:(?:open|toggle|main|mobile) )?(?:menu|navigation|меню|навигация)$/iu.test(title) ||
+      !c?.matches('input[type=checkbox]:not(:checked):not(:disabled)') ||
+      c.form ||
+      c.parentElement !== el.parentElement ||
+      c.matches('[form],[name],[aria-disabled=true i]') ||
+      visible(c) ||
+      inlineHandler(c) ||
+      dangerous.test(label(c))
+    )
+      return
+    const target = c.nextElementSibling
+    if (
+      target &&
+      !visible(target) &&
+      target.querySelector('a[href],button') &&
+      (target.matches('nav,[role=navigation],[role=menu]') || /^(menu|navigation|nav)$/i.test(target.id))
+    )
+      return { kind: 'menu-label', target, caption: title, control: c }
+  }
   const unsafe = (el) => {
     if (!visible(el) || !(el instanceof HTMLElement)) return true
+    if (el.matches('label[for]')) return !menuLabel(el)
     if (
       el.form ||
       el.closest(
-        'form,a,label,[href],[formaction],[form],[download],[aria-disabled=true i],[contenteditable=true]'
-      )
+        'form,label,[href],[formaction],[form],[download],[aria-disabled=true i],[contenteditable=true]'
+      ) ||
+      (el.closest('a') && !(el.matches('a') && viewMenu(el) && !el.parentElement.closest('a')))
     )
       return true
     if (el.matches(':disabled,[type=submit i],[type=reset i],[popovertargetaction=hide i],[commandfor]'))
       return true
-    if (el.querySelector('input,button,select,textarea,a,[role=button]')) return true
+    if (
+      el.querySelector(
+        'input,button,select,textarea,a,[role=button],[href],[formaction],[onclick],[contenteditable=true]'
+      )
+    )
+      return true
     if (/\b(?:location|history|window\.open)\b/i.test(el.getAttribute('onclick') || '')) return true
     const signals = [label(el), byId(el), el.title, el.textContent, el.getAttribute('onclick')]
     return signals.some((s) => dangerous.test(norm(s)))
   }
   function classify(el) {
+    if (el.matches('label[for]')) return menuLabel(el)
     if (el.hasAttribute('role') && !el.matches('[role=button]')) return
     if (
       el.matches('summary') &&
@@ -149,16 +229,96 @@ function inventory(interactive) {
       if (menus.length === 1 && !menus[0].contains(el)) return { kind: 'menu', target: menus[0] }
     }
   }
+  // A view-menu item without aria-controls is eligible only inside the menu
+  // we just opened, and only if a unique collapsed panel corroborates it.
+  function panelFor(node, parent, names) {
+    if (
+      !parent ||
+      !viewMenu(parent.node) ||
+      !parent.root.matches('[role=menu]') ||
+      node.closest('[role=menu]') !== parent.root ||
+      !node.matches('[role=menuitem]') ||
+      node.matches('[onclick],[onpointerup],[onpointerdown],[aria-haspopup],[aria-checked],[aria-controls]')
+    )
+      return
+    const first = node.matches('tr') && [...node.cells].find((cell) => norm(cell.innerText))
+    const name = norm((first || node).innerText)
+    if (
+      !/^[\p{L}]{4,32}$/u.test(name) ||
+      dangerous.test(name) ||
+      (label(node) && label(node) !== name) ||
+      inlineHandler(node)
+    )
+      return
+    // When a tabbed sidebar has no accessible name, require a matching
+    // class token AND the very same shortcut on a separate toolbar button.
+    // No action is dispatched to that toolbar button.
+    const shortcut = first && norm(node.cells[node.cells.length - 1].innerText)
+    const corroborated =
+      /^(?:(?:ctrl|alt|shift|cmd)\+){1,3}[a-z0-9]$/.test(shortcut) &&
+      [...document.querySelectorAll('button[title],[role=button][title]')].some(
+        (b) =>
+          !b.closest('form,[href],[role=menu]') && visible(b) && label(b) === name + ' (' + shortcut + ')'
+      )
+    const hits = []
+    for (const p of document.querySelectorAll('div[title],aside,[aria-label],[role=region]')) {
+      if (
+        p.contains(node) ||
+        p.closest('form,[role=menu]') ||
+        !label(p)
+          .split(/[^\p{L}]+/u)
+          .includes(name)
+      )
+        continue
+      const r = p.getBoundingClientRect()
+      if (r.width > 2 || (r.width && !/^(hidden|clip)$/.test(getComputedStyle(p).overflowX))) continue
+      if (
+        [...p.querySelectorAll(actionQuery)].some(
+          (el) => !visible(el) && names.includes(label(el) || norm(el.textContent))
+        )
+      )
+        hits.push(p)
+      if (hits.length > 1) return
+    }
+    const named = hits.length === 1
+    if (!named && corroborated) {
+      for (const tabs of document.querySelectorAll('[role=tablist]')) {
+        for (let p = tabs.parentElement; p && p !== document.body; p = p.parentElement) {
+          if (p.contains(node) || p.closest('form,[role=menu]')) break
+          if (
+            !String(p.className)
+              .replace(/([a-z])([A-Z])/g, '$1 $2')
+              .toLowerCase()
+              .split(/[^a-z]+/)
+              .includes(name) ||
+            p.getBoundingClientRect().width > 2 ||
+            !/^(hidden|clip)$/.test(getComputedStyle(p).overflowX)
+          )
+            continue
+          if (
+            !hits.includes(p) &&
+            [...p.querySelectorAll(actionQuery)].some(
+              (el) => !visible(el) && names.includes(label(el) || norm(el.textContent))
+            )
+          )
+            hits.push(p)
+          if (hits.length > 1) return
+        }
+      }
+    }
+    if (hits.length) return { kind: 'panel-toggle', target: hits[0], caption: name, named }
+  }
   function list({ parent, names }) {
     const root = parent == null ? document : references[parent].root
     const candidates = []
     let excluded = 0
     if (!root) return { candidates, excluded }
-    for (const node of root.querySelectorAll('button,[role=button],summary')) {
+    const trigger = parent == null ? null : references[parent]
+    for (const node of root.querySelectorAll('button,[role=button],summary,[role=menuitem],label[for]')) {
       if (!visible(node) || node.getAttribute('aria-expanded') === 'true') continue
-      const c = classify(node)
+      const c = classify(node) || panelFor(node, trigger, names)
       if (!c) continue
-      if (c.kind === 'details' ? c.target.open : visible(c.target)) continue
+      if (c.kind !== 'panel-toggle' && (c.kind === 'details' ? c.target.open : visible(c.target))) continue
       if (unsafe(node)) {
         excluded++
         continue
@@ -172,11 +332,19 @@ function inventory(interactive) {
       )
         continue
       const id = references.length
-      references.push({ ...c, node, signature: node.outerHTML })
-      candidates.push({ id, kind: c.kind, selector: selector(node) })
+      const raw = c.caption || label(node) || norm(node.innerText)
+      const caption = viewMenu(node) ? raw.split(' (')[0] : raw
+      references.push({ ...c, node, signature: node.outerHTML, trigger, names })
+      candidates.push({
+        id,
+        kind: c.kind,
+        selector: selector(node),
+        caption,
+        priority: Number(viewMenu(node) || !!c.named),
+      })
       if (candidates.length >= 10) break
     }
-    return { candidates, excluded }
+    return { candidates: candidates.sort((a, b) => b.priority - a.priority), excluded }
   }
   // Capture an object reference, not a mutable nth-child locator. Validate again
   // synchronously after scrolling and before dispatch. Do not retry on a new node.
@@ -187,11 +355,55 @@ function inventory(interactive) {
     node.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
     const r = node.getBoundingClientRect()
     if (!node.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) return false
+    if (ref.kind === 'panel-toggle') {
+      const current = panelFor(node, ref.trigger, ref.names)
+      if (
+        close ||
+        unsafe(node) ||
+        ref.signature !== node.outerHTML ||
+        ref.target !== current?.target ||
+        ref.caption !== current.caption ||
+        !visible(ref.trigger.root)
+      )
+        return false
+      const x = r.left + r.width / 2,
+        y = r.top + r.height / 2
+      const point = document.elementFromPoint(x, y)
+      for (const type of ['pointerdown', 'pointerup']) {
+        if (
+          denied ||
+          !node.isConnected ||
+          unsafe(node) ||
+          ref.signature !== node.outerHTML ||
+          panelFor(node, ref.trigger, ref.names)?.target !== ref.target ||
+          point !== document.elementFromPoint(x, y) ||
+          !node.contains(point)
+        )
+          return false
+        point.dispatchEvent(
+          new PointerEvent(type, {
+            clientX: x,
+            clientY: y,
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+            buttons: type === 'pointerdown' ? 1 : 0,
+            pointerType: 'mouse',
+            view: window,
+          })
+        )
+      }
+      return true
+    }
     const current = classify(node)
     // Frameworks often add aria-controls only while the menu is mounted.
     const linkedAfterOpen =
       close && ref.root && current?.kind === 'aria-controls' && current.target === ref.root
-    if (unsafe(node) || (!linkedAfterOpen && (ref.kind !== current?.kind || ref.target !== current.target)))
+    if (
+      unsafe(node) ||
+      (!linkedAfterOpen &&
+        (ref.kind !== current?.kind || ref.target !== current.target || ref.control !== current.control))
+    )
       return false
     if (close) {
       if (!ref.root || ref.name !== (label(node) || norm(node.innerText))) return false
@@ -255,67 +467,50 @@ function inventory(interactive) {
       )
         root = node.nextElementSibling
     }
-    if (!visible(root) || (ref.kind === 'details' && !root.open)) return { status: 'unchanged' }
+    if (
+      !visible(root) ||
+      (ref.kind === 'details' && !root.open) ||
+      (ref.kind === 'panel-toggle' && root.getBoundingClientRect().width <= 2)
+    )
+      return { status: 'unchanged' }
     ref.root = root
     return { status: 'opened', actions: actions(root), overflowPx: overflow(root) }
   }
-  return { list, toggle, inspect }
+  function scrollLinks(targets) {
+    const found = []
+    for (const { selector, href } of targets) {
+      if (denied) break
+      const el = document.querySelector(selector)
+      if (!el || !visible(el) || destination(el) !== href || el.closest('[aria-disabled=true i]')) continue
+      const pos = []
+      for (let p = el.parentElement; p; p = p.parentElement)
+        if (p.scrollHeight > p.clientHeight) pos.push([p, p.scrollTop, p.scrollLeft])
+      try {
+        el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+        if (visible(el) && hit(el) && destination(el) === href && pos.every(([p, , x]) => p.scrollLeft === x))
+          found.push({ selector, href })
+      } finally {
+        for (const [p, top, left] of pos) p.scrollTo({ top, left, behavior: 'instant' })
+      }
+    }
+    return found
+  }
+  return { list, toggle, inspect, scrollLinks }
 }
 
 export const snapshotActions = (page) => page.evaluate(inventory, false)
 
-export async function inspectMobile(page, desktop, mobile, capture, localAsset, observed = []) {
-  // Keep the comparable explicit cohort. Also check plain links and buttons
-  // alongside icon controls so one ARIA label cannot hide a missing text action.
-  const labelled = desktop.some((a) => a.explicit)
-  const required = new Map()
-  const supplemental = new Map()
-  for (const a of desktop)
-    if ((!labelled || a.explicit) && !required.get(a.name)?.enabled)
-      required.set(a.name, { selector: a.selector, enabled: !a.disabled })
-  if (labelled)
-    for (const a of desktop)
-      if (!a.explicit && a.simple && !required.has(a.name) && !supplemental.get(a.name)?.enabled)
-        supplemental.set(a.name, { selector: a.selector, enabled: !a.disabled })
-  function match(actions) {
-    for (const a of actions)
-      for (const group of [required, supplemental])
-        if (!a.disabled || !group.get(a.name)?.enabled) group.delete(a.name)
-  }
-  const details = {
-    desktop: required.size,
-    labels: labelled ? 'explicit' : 'text',
-    initialMissing: 0,
-    recovered: 0,
-    remaining: 0,
-    panels: [],
-    limited: false,
-    excluded: 0,
-  }
-  if (supplemental.size) details.textActions = { desktop: supplemental.size }
-  match(mobile)
-  details.initialMissing = required.size
-  if (details.textActions) details.textActions.initialMissing = supplemental.size
-  if (observed.length) {
-    const before = required.size + supplemental.size
-    match(observed)
-    details.observed = before - required.size - supplemental.size
-  }
-  const finish = () => {
-    details.remaining = required.size
-    details.recovered = details.initialMissing - details.remaining
-    if (details.textActions) {
-      details.textActions.remaining = supplemental.size
-      details.textActions.recovered = details.textActions.initialMissing - supplemental.size
-    }
-    return {
-      details,
-      missing: [...required.values(), ...supplemental.values()].map(({ selector }) => selector),
-    }
-  }
+export async function inspectMobile(page, desktop, mobile, capture, localAsset, observed = [], opts = {}) {
+  const { details, required, supplemental, caption, pending, match, resolve, finish } = trackActions(
+    desktop,
+    mobile,
+    observed,
+    opts
+  )
   // The caller disposes of this context as soon as the probes end. Freeze all
   // network access, including GET, mutations on isolated servers and new tabs.
-  let blocked = false
+  let blocked = false,
+    diagnostics = {}
   const context = page.context()
   const stop = () => {
     blocked = true
@@ -340,14 +535,32 @@ export async function inspectMobile(page, desktop, mobile, capture, localAsset, 
   // A drawer can clip its own actions even after every desktop label has a match.
   const done = () => blocked || details.panels.length >= 8 || Date.now() - start > 5500
   try {
+    diagnostics =
+      opts.mobileGeometry ??
+      (await page.evaluate(
+        diagnose,
+        pending().map(({ selector, name }) => ({ selector, name }))
+      ))
     const probe = await page.evaluateHandle(inventory, true)
-    async function explore(parent = null, parentNumber = null) {
+    const links = mobile.filter(
+      (b) => b.href && !b.disabled && b.hit === null && pending().some((a) => a.href === b.href)
+    )
+    if (links.length) {
+      const found = await probe.evaluate((p, targets) => p.scrollLinks(targets), links.slice(0, 8))
+      await page.waitForTimeout(100)
+      if (!blocked)
+        for (const { selector, href } of found)
+          for (const a of pending())
+            if (a.href === href) resolve(a, 'destination', selector, [{ kind: 'scroll', selector }])
+      if (links.length > 8) details.limited = true
+    }
+    async function explore(parent = null, parentNumber = null, via = []) {
       const { candidates, excluded } = await probe.evaluate((p, arg) => p.list(arg), {
         parent,
-        names: [...required.keys(), ...supplemental.keys()],
+        names: pending().map((a) => a.name),
       })
       details.excluded += excluded
-      for (const { id, kind, selector } of candidates) {
+      for (const { id, kind, selector, caption: raw } of candidates) {
         if (done()) {
           details.limited = true
           return
@@ -355,6 +568,7 @@ export async function inspectMobile(page, desktop, mobile, capture, localAsset, 
         const panel = {
           kind,
           selector,
+          ...caption(raw),
           status: 'unverified',
           recovered: 0,
           ...(parent != null ? { parent: parentNumber } : {}),
@@ -364,7 +578,13 @@ export async function inspectMobile(page, desktop, mobile, capture, localAsset, 
         if (!(await toggle(false))) continue
         await page.waitForTimeout(100)
         let result = await probe.evaluate((p, i) => p.inspect(i), id)
-        if (!blocked && (result.status === 'unchanged' || !result.actions?.length || result.overflowPx)) {
+        if (
+          !blocked &&
+          (kind === 'panel-toggle' ||
+            result.status === 'unchanged' ||
+            !result.actions?.length ||
+            result.overflowPx)
+        ) {
           await page.waitForTimeout(230)
           result = await probe.evaluate((p, i) => p.inspect(i), id)
         }
@@ -376,24 +596,34 @@ export async function inspectMobile(page, desktop, mobile, capture, localAsset, 
         if (panel.status !== 'opened') continue
         const count = required.size
         const textCount = supplemental.size
-        match(result.actions)
+        const path = [...via, { kind, selector, caption: raw }]
+        match(result.actions, 'panel', path)
         panel.recovered = count - required.size
         if (textCount > supplemental.size) panel.textRecovered = textCount - supplemental.size
         if (result.overflowPx) panel.overflowPx = result.overflowPx
         if (capture) panel.evidence = await capture(details.panels.length)
         if (parent == null && !done() && (required.size || supplemental.size))
-          await explore(id, details.panels.length)
+          await explore(id, details.panels.length, path)
         if (!done() && !(await toggle(true))) continue
         if (!done()) await page.waitForTimeout(70)
       }
     }
     await explore()
     await probe.dispose()
+    if (!blocked && pending().some((a) => /slide|слайд/iu.test(a.name))) {
+      const tasks = pending().map(({ selector, name }) => ({ selector, name }))
+      const slides = await probeSlides(page, tasks, () => blocked)
+      if (!blocked)
+        for (const { selector, method, target } of slides) {
+          const a = pending().find((a) => a.selector === selector)
+          if (a) resolve(a, method, target)
+        }
+    }
   } catch (e) {
     if (e?.code === 'EEXIST') throw e
     if (process.env.FR_BUILD_DEBUG === '1') console.error(e)
     details.limited = true
   }
   details.limited ||= blocked || (!!(required.size || supplemental.size) && done())
-  return finish()
+  return finish(diagnostics)
 }

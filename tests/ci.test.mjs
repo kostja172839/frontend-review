@@ -28,6 +28,21 @@ const report = {
 const payload = projectReport(report, head, 'extended', 1)
 const options = { head, repository, payload, number: 12, token: 'unit-test-secret' }
 
+test('CI accepts a mobile advisory without counting it as a warning or leaking captions', () => {
+  const checks = [
+    {
+      id: 'responsive',
+      status: 'info',
+      findings: [{ code: 'MOBILE_ACTION', level: 'info', advisory: true, recovery: { label: 'private' } }],
+    },
+  ]
+  const result = projectReport({ ...report, checks, exitCode: 0 }, head, 'auto', 0)
+  assert.equal(result.code, 0)
+  assert.deepEqual(result.rows, [['responsive', 'info', 0, 0]])
+  assert.match(render(result, head), /Рекомендация/)
+  assert.doesNotMatch(JSON.stringify(result) + render(result, head), /private/)
+})
+
 function api(responses) {
   const calls = []
   const request = async (url, init) => {

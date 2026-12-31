@@ -4,7 +4,7 @@ An agent skill and a Node.js CLI for reviewing frontend changes. It reads a Git 
 
 [Русская инструкция](README.ru.md) · [Try a broken page](docs/quickstart.md) · [Agent setup](docs/agents.md) · [Results on ten projects](benchmark/README.md)
 
-Consider a button that disappears at 390 px. It might be clipped, or the designer might have moved it into a menu. The browser check flags the missing action. The skill then asks the agent to look for another route to it. In our [first blind run](benchmark/README.md), **15 of 23** missing-action signals were false alarms. Keep that rule advisory.
+Search disappeared from the toolbar at 390 px. Could a user still find it? In our [repeat run](benchmark/0.6.0/README.md) the checker opened **View → Shapes** and located Search. The report now shows how to follow that path. If access remains uncertain, `MOBILE_ACTION` asks for a manual check and never fails CI on its own.
 
 ## Run it once
 
@@ -65,6 +65,12 @@ node frontend-review.mjs --repo "../app" --auto --check browser --head-dist "../
 
 Use `--url` when a deployment needs its own base path, routing, or asset types the static server cannot serve. To look beyond the entry screen, add up to four paths with `--routes /catalog,/settings`. For missing browser support, check `FR_PLAYWRIGHT_ROOT` and `FR_CHROMIUM`.
 
+## Check a mobile finding
+
+Open the responsive section of the HTML report. The path lists each trigger and the target. For JSON, read `checks[id=responsive].details.runs[]`. Follow `paths[]` to reproduce a recovered route and `unresolved[]` for the full list of gaps. Each of the five example findings includes attempted disclosures and any measured clipping. Check disabled controls and mode restrictions separately. A link to the same destination can still have an accessibility problem.
+
+On a synthetic fixture, add `--action-labels` to include short captions. The default uses structural selectors to keep page text out of these paths. Review screenshots and reports before sharing. A successful lookup still needs an end-to-end check of the outcome. A separate `MOBILE_PANEL_CLIPPED` warning continues to affect `--strict`.
+
 ## Read the result
 
 - **Start with the user action.** Check the target at both widths. A missing label, low contrast or blocked action should be reproducible. Multiple hits may share one fix.
@@ -72,7 +78,9 @@ Use `--url` when a deployment needs its own base path, routing, or asset types t
 - **Separate the test setup from the product.** A blocked CDN can create a cascade of broken images. A synthetic 503 measures the app's response to a fault. It says nothing about production uptime.
 - **Check the exit code.** 0 can include warnings or skips. 1 indicates a failed check, or a warning or skip under `--strict`. 2 indicates execution failure. The [JSON ledger](benchmark/labels.json) shows how findings were verified in the blind run.
 
-## What the first experiment found
+## Results on ten projects
+
+The [0.6.0 rerun](benchmark/0.6.0/README.md) on the same snapshots retained all 54 confirmed signals and reduced known false alarms from **16 to 6**. Precision among decided cases rose from 54/70 to 54/60. Confirmed signals accounted for 54/90 of the new queue. Twenty signals came from the environment and ten remained unresolved. The sample guided development, so results on new projects may differ. Recount with `node benchmark/0.6.0/count.mjs`.
 
 Version 0.5.0 produced 98 signals across ten public entry screens. Rechecks confirmed 54 signals pointing to 30 distinct defects, including 28 accessibility issues and two layout defects. There were 16 false alarms, 20 environment effects and eight unresolved signals. Recount them with `node benchmark/count.mjs`. The [protocol, pinned revisions and limitations](benchmark/README.md) explain why this does not establish recall, application-wide coverage or the accuracy of this release.
 

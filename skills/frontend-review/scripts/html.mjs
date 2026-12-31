@@ -209,11 +209,91 @@ function race(d) {
   )
 }
 
+const panelStatuses = {
+  opened: 'Открыта',
+  unchanged: 'Без изменений',
+  blocked: 'Заблокировано',
+  unverified: 'Не подтверждено',
+}
+const panelKind = (step) =>
+  lookup(
+    {
+      'named-region': 'Связанная область по заголовку',
+      'panel-toggle': 'Переключатель панели',
+      'menu-label': 'Меню через связанный переключатель',
+      scroll: 'Прокрутить к ссылке',
+      details: 'details / summary',
+      popover: 'Popover',
+      menu: 'Кнопка меню',
+    },
+    step.kind,
+    step.kind
+  )
+
+function mobileObservation(item) {
+  const reason = lookup(
+    {
+      'hidden-mode': 'Редактор скрыт. На странице есть сообщение об ограничении режима.',
+      'not-seen': 'Не найдено при обходе.',
+      'other-destination': 'У ссылки с той же подписью другой адрес.',
+      hidden: 'Элемент скрыт.',
+      disabled: 'Элемент отключён.',
+      clipped: 'Элемент за границей контейнера.',
+      offscreen: 'Элемент за границей окна.',
+      covered: 'Элемент перекрыт.',
+    },
+    item.reason,
+    item.reason
+  )
+  const bounds = (title, left, right) =>
+    Number.isSafeInteger(left) && Number.isSafeInteger(right)
+      ? ' ' + title + ' · x = ' + amount(left) + '…' + amount(right) + ' px.'
+      : ''
+  return (
+    (item.label ? '<b>' + escape(item.label) + '</b> · ' : '') +
+    escape(reason) +
+    bounds('Элемент', item.left, item.right) +
+    bounds('Контейнер', item.clipLeft, item.clipRight) +
+    (item.desktopDisabled
+      ? ' На широком экране действие тоже недоступно. Проверьте условия активации.'
+      : '') +
+    (item.desktopCovered ? ' Проверьте перекрытие и на широком экране.' : '')
+  )
+}
+
+function mobileAttempts(recovery) {
+  if (!recovery) return ''
+  const steps = list(recovery.attempts).map(
+    (step) =>
+      '<li>№ ' +
+      amount(step.panel) +
+      (step.parent ? ' из № ' + amount(step.parent) : '') +
+      ' · ' +
+      escape(step.label || panelKind(step)) +
+      ' · ' +
+      escape(lookup(panelStatuses, step.status, 'Нет данных')) +
+      '<br><code>' +
+      escape(step.selector) +
+      '</code></li>'
+  )
+  return (
+    '<p>' +
+    mobileObservation(recovery) +
+    '</p>' +
+    (steps.length ? '<p>Проверенные переключатели</p><ul>' + steps.join('') + '</ul>' : '') +
+    (recovery.limited ? '<p>Достигнут предел обхода. Другие пути могли остаться непроверенными.</p>' : '')
+  )
+}
+
 function issues(raw) {
   const findings = []
   const seen = new Map()
   for (const entry of list(raw)) {
-    const key = entry.selector ? JSON.stringify([entry.code, entry.message, entry.route, entry.widths]) : null
+    // Two actions with identical copy can have different geometry and attempted paths.
+    const key =
+      entry.selector && !entry.recovery
+        ? JSON.stringify([entry.code, entry.message, entry.route, entry.widths])
+        : null
     if (key && seen.has(key)) {
       seen.get(key).selectors.push(entry.selector)
       continue
@@ -233,7 +313,7 @@ function issues(raw) {
       <p>${escape(f.message)}</p>
       ${f.widths ? `<small>${escape(f.route)} · ${list(f.widths).map(escape).join(' / ')} px</small>` : ''}
       ${f.fix ? `<p><b>Как исправить</b> · ${escape(f.fix)}</p>` : ''}
-      ${f.steps || f.selector ? `<details><summary>Как воспроизвести${f.selectors.length > 1 ? ' · примеров ' + f.selectors.length : ''}</summary><p>${escape(f.steps || '')}</p>${f.selectors.map((s) => `<p><code>${escape(s)}</code></p>`).join('')}</details>` : ''}</div>`
+      ${f.steps || f.selector || f.recovery ? `<details><summary>Как воспроизвести${f.selectors.length > 1 ? ' · примеров ' + f.selectors.length : ''}</summary><p>${escape(f.steps || '')}</p>${f.selectors.map((s) => `<p><code>${escape(s)}</code></p>`).join('')}${mobileAttempts(f.recovery)}</details>` : ''}</div>`
     })
     .join('')
 }
@@ -261,38 +341,98 @@ function display(c) {
   return c
 }
 
+function mobilePath(path) {
+  const method = lookup(
+    {
+      destination: 'Совпал адрес ссылки',
+      panel: 'Через панель',
+      menu: 'Через меню',
+      'key-next': 'Вперёд с клавиатуры',
+      'key-prev': 'Назад с клавиатуры',
+      'scroll-next': 'Прокрутка вперёд',
+      'scroll-prev': 'Прокрутка назад',
+    },
+    path.method,
+    path.method
+  )
+  const via = list(path.via)
+  const trail = [...via.map((step) => step.label || panelKind(step)), path.label || 'Цель']
+  const steps = via.map(
+    (step, i) =>
+      '<p>Шаг ' +
+      (i + 1) +
+      ' · ' +
+      escape(panelKind(step)) +
+      '<br><code>' +
+      escape(step.selector) +
+      '</code></p>'
+  )
+  return (
+    '<li><details><summary>' +
+    escape(method) +
+    ' · ' +
+    trail.map(escape).join(' → ') +
+    '</summary>' +
+    '<p>На широком экране<br><code>' +
+    escape(path.desktop) +
+    '</code></p>' +
+    steps.join('') +
+    '<p>На узком экране<br><code>' +
+    escape(path.target) +
+    '</code></p></details></li>'
+  )
+}
+
+function mobileEvidence(run) {
+  const group = (title, items, render) =>
+    items.length
+      ? '<details><summary>' +
+        title +
+        ' · ' +
+        amount(items.length) +
+        ' · ' +
+        escape(run.route) +
+        '</summary><ul>' +
+        items.map(render).join('') +
+        '</ul></details>'
+      : ''
+  const pending = list(run.unresolved)
+  const observation = (item) =>
+    '<li>' + mobileObservation(item) + '<br><code>' + escape(item.selector) + '</code></li>'
+  return (
+    group('Найденные пути', list(run.paths), mobilePath) +
+    group(
+      'Ограничения режима',
+      pending.filter((x) => x.reason === 'hidden-mode'),
+      observation
+    ) +
+    group(
+      'Отключены в обоих окнах',
+      pending.filter((x) => x.desktopDisabled && x.reason === 'disabled'),
+      observation
+    ) +
+    group(
+      'Путь не подтверждён',
+      pending.filter((x) => x.reason !== 'hidden-mode' && !(x.desktopDisabled && x.reason === 'disabled')),
+      observation
+    )
+  )
+}
+
 function responsive(details) {
   const rows = list(details.runs).flatMap((run) =>
-    list(run.panels).map((panel) => [
+    list(run.panels).map((panel, index) => [
       escape(run.route),
-      (panel.parent ? '<small>Из панели ' + amount(panel.parent) + '</small><br>' : '') +
+      '№ ' +
+        (index + 1) +
+        (panel.label ? ' · ' + escape(panel.label) : '') +
+        '<br>' +
+        (panel.parent ? '<small>Из панели ' + amount(panel.parent) + '</small><br>' : '') +
         '<code>' +
         escape(panel.selector) +
         '</code>',
-      escape(
-        lookup(
-          {
-            'named-region': 'Связанная область по заголовку',
-            details: 'details / summary',
-            popover: 'Popover',
-            menu: 'Кнопка меню',
-          },
-          panel.kind,
-          panel.kind
-        )
-      ),
-      escape(
-        lookup(
-          {
-            opened: 'Открыта',
-            unchanged: 'Без изменений',
-            blocked: 'Заблокировано',
-            unverified: 'Не подтверждено',
-          },
-          panel.status,
-          'Нет данных'
-        )
-      ),
+      escape(panelKind(panel)),
+      escape(lookup(panelStatuses, panel.status, 'Нет данных')),
       amount(panel.recovered) +
         (panel.textRecovered
           ? '<br><small>Ещё по тексту · ' + amount(panel.textRecovered) + '</small>'
@@ -304,11 +444,12 @@ function responsive(details) {
     ])
   )
   const measured = list(details.runs).filter((run) => Number.isInteger(run.initialMissing))
-  if (!measured.length) return ''
+  const evidence = list(details.runs).map(mobileEvidence).join('')
+  if (!measured.length && !evidence) return ''
   return (
     table(
       'Видимые действия на 390 px',
-      ['Экран', 'На компьютере', 'Сразу на телефоне', 'Через панели', 'Не найдено'],
+      ['Экран', 'На компьютере', 'Сразу при 390 px', 'Через панели и другие пути', 'Без подтверждения'],
       measured.flatMap((run) =>
         [run, run.textActions]
           .filter(Boolean)
@@ -321,7 +462,11 @@ function responsive(details) {
           ])
       )
     ) +
-    '<p class="hint">Сравниваются подписи. Совпадение подтверждает видимость элемента, но не результат нажатия.</p>' +
+    '<p class="hint">Совпадение подписи или адреса не доказывает результат действия. Ограничения режима входят в число действий без подтверждения.</p>' +
+    (evidence
+      ? '<p class="hint"><code>MOBILE_ACTION</code> даёт подсказки для ручной проверки и сам по себе не блокирует <code>--strict</code>. Предупреждения об обрезанных панелях оцениваются отдельно.</p>'
+      : '') +
+    evidence +
     (rows.length
       ? '<details><summary>Как раскрывались панели · ' +
         rows.length +

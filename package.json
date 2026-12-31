@@ -1,6 +1,6 @@
 {
   "name": "frontend-review",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Agent and CLI review of customer journeys, frontend changes and release risks",
   "type": "module",
   "private": true,

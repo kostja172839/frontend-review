@@ -13,7 +13,7 @@ import { reviewSource } from './source.mjs'
 import { autoRollout } from './auto-rollout.mjs'
 import { discover, qualityChecks } from './quality.mjs'
 import { reviewBrowser } from './browser.mjs'
-export const version = '0.5.1'
+export const version = '0.6.0'
 const titles = {
   bundle: 'Стартовая загрузка и отложенные маршруты',
   race: 'Порядок ответов',
@@ -296,12 +296,7 @@ export async function review(opts) {
         c.details?.unparsed ||
         c.details?.runs?.some((r) => r.incomplete)
     )
-  const exitCode = checks.some((c) => c.status === 'error')
-    ? 2
-    : checks.some((c) => c.status === 'fail') ||
-        (opts.strict && (incomplete || checks.some((c) => c.status !== 'pass')))
-      ? 1
-      : 0
+  const exitCode = reviewExitCode(checks, incomplete, opts.strict)
   return {
     reportKind: 'frontend-review',
     version,
@@ -320,4 +315,14 @@ export async function review(opts) {
     checks,
     exitCode,
   }
+}
+
+export function reviewExitCode(checks, incomplete, strict) {
+  if (checks.some((c) => c.status === 'error')) return 2
+  if (checks.some((c) => c.status === 'fail')) return 1
+  const advisoryOnly = (c) =>
+    c.id === 'responsive' &&
+    c.status === 'info' &&
+    c.findings.every((f) => f.code === 'MOBILE_ACTION' && f.advisory === true)
+  return strict && (incomplete || checks.some((c) => c.status !== 'pass' && !advisoryOnly(c))) ? 1 : 0
 }

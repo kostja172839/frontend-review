@@ -1,5 +1,7 @@
 # Blind review of ten open-source frontends
 
+For the same ten snapshots with the revised mobile checks, see the [0.6.0 paired rerun](0.6.0/README.md). The original labels and totals below remain unchanged.
+
 Frontend Review **0.5.0** raised 98 signals on ten entry screens. Reproduction and inspection confirmed 54 signals pointing to **30 distinct defects** across nine projects. Of those defects, **28 involved accessibility and 2 involved layout**. This run confirmed no separate functional defect. It gives little evidence about business flows beyond the first screen.
 
 Of the remaining signals, 16 were false alarms, 20 came from the environment and 8 remained unresolved. Signal precision was **54 / 70 = 77.1%** among signals with a TP or FP verdict. Those verdicts covered **70 / 98 = 71.4%** of all signals. We have no inventory of missed defects or true negatives, so we cannot estimate recall or the false positive rate.
@@ -8,7 +10,7 @@ Of the remaining signals, 16 were false alarms, 20 came from the environment and
 
 The [original JSON reports](reports.json) include the initial browser run and both static runs for each project. The count script checks the signal IDs, selectors, messages and widths against those reports. Follow-up diagnoses stay outside the totals.
 
-To reconstruct the exact skill, run `node benchmark/export-skill.mjs ../review-0.5.0` from the repository root with a fresh destination. The script combines unchanged files with [four archived originals](original/) and checks every SHA-256 digest before writing. Run `node ../review-0.5.0/scripts/frontend-review.mjs --version` to verify it. Use that entry point in place of the current CLI when repeating the experiment.
+To reconstruct the exact skill, run `node benchmark/export-skill.mjs ../review-0.5.0` from the repository root with a fresh destination. The script combines unchanged files with [archived originals](original/) and checks every SHA-256 digest before writing. Run `node ../review-0.5.0/scripts/frontend-review.mjs --version` to verify it. Use that entry point in place of the current CLI when repeating the experiment.
 
 From the repository root, run the following command with Node.js 20 or newer. It reads local JSON files and needs no browser, network or package installation.
 

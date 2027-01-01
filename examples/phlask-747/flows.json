@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "flows": [
+    {
+      "id": "menu-about",
+      "core": false,
+      "supportedDevices": [],
+      "ready": "[data-cy=head-sidebar-button]",
+      "outcome": "[data-panel=About]",
+      "desktop": [
+        { "click": "[data-cy=head-sidebar-button]" },
+        { "click": "[data-cy=sidebar-about-button]" }
+      ],
+      "alternatives": []
+    },
+    {
+      "id": "search-menu-about",
+      "core": false,
+      "supportedDevices": [],
+      "ready": "[data-cy=head-sidebar-button]",
+      "outcome": "[data-panel=About]",
+      "desktop": [
+        { "click": "[data-cy=button-search-type-menu], [data-cy=mobile-head-search-button]" },
+        { "click": "body:has(input[role=combobox]) [data-cy=head-sidebar-button]" },
+        { "click": "[data-cy=sidebar-about-button]" }
+      ],
+      "alternatives": []
+    }
+  ]
+}

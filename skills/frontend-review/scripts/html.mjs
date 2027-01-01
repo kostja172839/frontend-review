@@ -225,6 +225,7 @@ const panelKind = (step) =>
       details: 'details / summary',
       popover: 'Popover',
       menu: 'Кнопка меню',
+      search: 'Поиск',
     },
     step.kind,
     step.kind
@@ -292,13 +293,14 @@ function issues(raw) {
     // Two actions with identical copy can have different geometry and attempted paths.
     const key =
       entry.selector && !entry.recovery
-        ? JSON.stringify([entry.code, entry.message, entry.route, entry.widths])
+        ? entry.groupId || JSON.stringify([entry.code, entry.message, entry.route, entry.widths])
         : null
     if (key && seen.has(key)) {
       seen.get(key).selectors.push(entry.selector)
+      if (entry.signalId) seen.get(key).ids.push(entry.signalId)
       continue
     }
-    const value = { ...entry, selectors: entry.selector ? [entry.selector] : [] }
+    const value = { ...entry, ids: entry.signalId ? [entry.signalId] : [], selectors: entry.selector ? [entry.selector] : [] }
     findings.push(value)
     if (key) seen.set(key, value)
   }
@@ -310,6 +312,8 @@ function issues(raw) {
         ? `<code class="location">${escape(f.file)}${f.line != null ? ':' + escape(f.line) : ''}</code>`
         : ''
       return `<div class="finding"><div>${badge(f.level)}${location}${f.code ? `<code class="rule">${escape(f.code)}</code>` : ''}</div>
+      ${f.groupId ? '<small>' + escape(f.groupId) + ' · ' + escape(f.ids.join(', ')) + ' · ' +
+        lookup({observed:'Измерено',inferred:'Косвенный признак',review:'Нужна проверка'}, f.confidence, 'Нужна проверка') + '</small>' : ''}
       <p>${escape(f.message)}</p>
       ${f.widths ? `<small>${escape(f.route)} · ${list(f.widths).map(escape).join(' / ')} px</small>` : ''}
       ${f.fix ? `<p><b>Как исправить</b> · ${escape(f.fix)}</p>` : ''}
@@ -347,6 +351,8 @@ function mobilePath(path) {
       destination: 'Совпал адрес ссылки',
       panel: 'Через панель',
       menu: 'Через меню',
+      'search-hash': 'Запрос через поле поиска',
+      'search-escape': 'Очистка поиска с клавиатуры',
       'key-next': 'Вперёд с клавиатуры',
       'key-prev': 'Назад с клавиатуры',
       'scroll-next': 'Прокрутка вперёд',
@@ -379,6 +385,8 @@ function mobilePath(path) {
     steps.join('') +
     '<p>На узком экране<br><code>' +
     escape(path.target) +
+    (path.replay ? '</code></p><p>390 px · ' + escape(path.replay.narrow) +
+      ' · эмуляция касаний · <code>' + escape(path.replay.touch) : '') +
     '</code></p></details></li>'
   )
 }
@@ -400,7 +408,10 @@ function mobileEvidence(run) {
   const observation = (item) =>
     '<li>' + mobileObservation(item) + '<br><code>' + escape(item.selector) + '</code></li>'
   return (
+    (run.replay?.total ? '<p>Повтор в новых сессиях · ' + amount(run.replay.checked) + ' из ' +
+      amount(run.replay.total) + '. Проверено попадание в цель после имитации раскрытия. Конечное действие не выполнялось.</p>' : '') +
     group('Найденные пути', list(run.paths), mobilePath) +
+    group('Меняются и при той же ширине', list(run.unstable), (x) => '<li><code>'+escape(x.selector)+'</code></li>') +
     group(
       'Ограничения режима',
       pending.filter((x) => x.reason === 'hidden-mode'),
@@ -590,12 +601,26 @@ function proof(details, directory) {
       : '')
   )
 }
+function mobileFlows(details) {
+  return '<p>Новые сессии браузера и эмуляция касаний. Чистую установку на устройстве подтверждает только команда.</p>' +
+    list(details.runs).map(run => {
+      const paths = list(run.paths).map((steps, n) => '<p>Путь ' + n + ' · <code>' + list(steps).map(s =>
+        escape(s.click ? 'активация ' + s.click : 'ввод ' + s.fill + (s.enter ? ' + Enter' : ''))).join(' → ') + '</code></p>').join('')
+      return '<details><summary>' + [run.id, run.decision?.state, run.decision?.reason].map(escape).join(' · ') +
+        '</summary><p>Готовность · <code>' + escape(run.ready) + '</code> → видимый результат · <code>' +
+        escape(run.outcome) + '</code></p>' + (run.teamEvidence ? '<p>Запись команды · ' +
+          escape(run.teamEvidence.reference) + ' · ' + escape(run.teamEvidence.device) + '</p>' : '') +
+        paths + '<ul>' + list(run.attempts).map(a => '<li>' + [a.profile, '№' + a.repeat, 'путь ' + a.path,
+          a.result, a.failedAt && 'шаг ' + a.failedAt, a.reason, list(a.limits).join(', ')].filter(Boolean).map(escape).join(' · ') +
+          '</li>').join('') + '</ul></details>'
+    }).join('')
+}
 function check(c, i, directory) {
-  const block = lookup({ bundle, race, rollout, responsive }, c.id, () => '')
+  const block = lookup({ bundle, race, rollout, responsive, mobileFlows }, c.id, () => '')
   return `<section id="check-${i}"><header><span class="ordinal">${String(i + 1).padStart(2, '0')}</span>
     <h2>${escape(c.title ?? c.id)}</h2>${badge(c.status, c.caption)}</header>
     ${c.summary ? `<p class="summary">${escape(c.summary)}</p>` : ''}
-    ${block(c.details ?? {})}${runs(c.details)}${issues(c.findings)}${proof(c.details, directory)}</section>`
+    ${block(c.details ?? {})}${c.id === 'mobileFlows' ? '' : runs(c.details)}${issues(c.findings)}${proof(c.details, directory)}</section>`
 }
 
 function impact(report) {
@@ -662,12 +687,16 @@ export function renderHtml(report = {}, directory) {
 <body><main>
 <div class="mast"><div><i aria-hidden="true"></i>Frontend Review${report.version ? ` <span>v${escape(report.version)}</span>` : ''}</div>${badge(status, outcome)}</div>
 <h1>${project}</h1>
+${list(report.evidence?.screenshots).length ? '<details><summary>Все снимки · ' + report.evidence.screenshots.length + '</summary>' +
+  report.evidence.screenshots.map(file => directory && /^[\w-]+(?:\/[\w-]+)*$/.test(directory) && /^[a-z0-9_-]+\.png$/i.test(file)
+    ? '<a href="./'+directory+'/'+file+'">'+escape(file)+'</a>' : '<code>'+escape(file)+'</code>').join(' · ') + '</details>' : ''}
 <div class="meta"><span>${mode}</span>${
     report.base || report.head
       ? `<code>${report.base ? ref(report.base) + ' → ' : ''}${report.dirty || report.mode === 'worktree' ? 'рабочая копия' : ref(report.head)}</code>`
       : ''
   }
   ${report.dirty ? '<span>Есть незакоммиченные изменения</span>' : ''}${Array.isArray(report.changes) ? `<span>${report.mode === 'snapshot' ? 'Файлов в снимке' : 'Изменено файлов'} — ${report.changes.length}</span>` : ''}</div>
+${report.evidence ? '<p>Сигналов — ' + escape(report.evidence.signals) + '. Групп по структуре — ' + list(report.evidence.groups).length + '. Уровень уверенности описывает наблюдение. Общую причину подтвердите вручную.</p>' : ''}
 ${overview(checks)}
 ${checks.length ? `<details class="contents" ${checks.length < 5 ? 'open' : ''}><summary>Все проверки · ${checks.length}</summary><nav aria-label="Проверки">${checks.map((c, i) => `<a href="#check-${i}">${badge(c.status, c.title)}</a>`).join('')}</nav></details>` : ''}
 ${

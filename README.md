@@ -1,10 +1,18 @@
 # Frontend Review
 
+**0.8.0** · [Try one screen without changing your project](docs/try-on-your-ui.md) · [30-project comparison](benchmark/0.8.0/README.md) · [Russian guide](README.ru.md)
+
+The mobile toolbar hides Preview. Can a reader still open the draft? The automatic review records the menu path and checks whether the target receives a hit in fresh narrow and touch-emulated sessions. With a short [JSON plan](examples/mobile-flows.json) the reviewer can also activate the controls and check whether the preview actually appears.
+
+The [mobile task guide](skills/frontend-review/references/mobile-flows.md) explains what the checker can verify and what a team needs to confirm on a real device. The [previous 0.7.0 comparison](benchmark/0.7.0/README.md) is archived separately.
+
+**A regression you can reproduce.** On two [local snapshots of a map toolbar](examples/phlask-747/README.md), **Menu → About** passed every time. Opening **Search** first exposed the old bug on all four narrow attempts. With the patch, all four passed. The example includes the JSON plan, a local build script and individual outcomes.
+
 An agent skill and a Node.js CLI for reviewing frontend changes. It reads a Git diff and, when you give it a trusted build, opens the app in Chromium. A report tells you how to reproduce a problem, which element or source file to inspect, and what the checks skipped.
 
 [Русская инструкция](README.ru.md) · [Try a broken page](docs/quickstart.md) · [Agent setup](docs/agents.md) · [Results on ten projects](benchmark/README.md)
 
-Search disappeared from the toolbar at 390 px. Could a user still find it? In our [repeat run](benchmark/0.6.0/README.md) the checker opened **View → Shapes** and located Search. The report now shows how to follow that path. If access remains uncertain, `MOBILE_ACTION` asks for a manual check and never fails CI on its own.
+Search disappeared from the toolbar at 390 px. Could a user still add a shape? Frontend Review located Search through **View → Shapes**. A [separate Playwright test](benchmark/0.8.0/drawio/README.md) inserted a triangle and verified that Undo removed it. When access remains uncertain, `MOBILE_ACTION` asks for a manual check and never fails CI on its own.
 
 ## Run it once
 
@@ -16,7 +24,7 @@ cd frontend-review
 node frontend-review.mjs --repo "../app" --extended --out "../review.html"
 ```
 
-Replace `../app` with a path to your existing project. Open `../review.html` locally. Change the output path on subsequent runs or use `--force` to replace a report the tool created. Add `--json` to print machine-readable results to stdout. The CLI currently explains findings in Russian. Check IDs and JSON keys are in English. The agent can summarize them in your language.
+Replace `../app` with a path to your existing project. Open `../review.html` locally. Change the output path on subsequent runs or use `--force` to replace a report the tool created. Add `--json` to print machine-readable results to stdout. Use `--lang en` for the English console and HTML summary, or `--lang ru` (default) for the detailed Russian report. JSON field names and check IDs stay stable. Raw diagnostic messages, the detailed option reference and CLI errors remain in Russian. The agent can summarize them in your language.
 
 Want to try it without an app? Run `node demo.mjs` for three synthetic failures. Exit code 1 is expected. For the browser, follow the [three-defect exercise](docs/quickstart.md) to compare a page before and after a fix.
 
@@ -67,6 +75,16 @@ Use `--url` when a deployment needs its own base path, routing, or asset types t
 
 ## Check a mobile finding
 
+Start with `--auto`. No adapter or plan is needed for path discovery. A fresh replay uses guarded synthetic disclosures and checks the target without activating it. Compare `paths[].replay.narrow` with `paths[].replay.touch`. A path without a replay has no fresh verification.
+
+Try a complete task on the bundled static page with local Playwright and Chromium.
+
+```sh
+node frontend-review.mjs --repo examples/mobile-task --auto --check browser --head-dist examples/mobile-task --mobile-flows examples/mobile-flows.json --out ../review-mobile.html --lang en
+```
+
+In `mobileFlows`, the direct preview button works on desktop and disappears on a small screen. The More menu still opens the preview. The expected decision is `verified / alternative`. Change only the alternate button's handler in a disposable copy to see a failed result check. `MOBILE_FLOW_REVIEW` stays advisory. Only a team-designated core task with repeated failures, an explicitly supported physical device and matching clean-install evidence can produce `MOBILE_CORE_BLOCKED`. This requires a separate trusted `--device-evidence` file. No such record is bundled.
+
 Open the responsive section of the HTML report. The path lists each trigger and the target. For JSON, read `checks[id=responsive].details.runs[]`. Follow `paths[]` to reproduce a recovered route and `unresolved[]` for the full list of gaps. Each of the five example findings includes attempted disclosures and any measured clipping. Check disabled controls and mode restrictions separately. A link to the same destination can still have an accessibility problem.
 
 On a synthetic fixture, add `--action-labels` to include short captions. The default uses structural selectors to keep page text out of these paths. Review screenshots and reports before sharing. A successful lookup still needs an end-to-end check of the outcome. A separate `MOBILE_PANEL_CLIPPED` warning continues to affect `--strict`.
@@ -78,7 +96,13 @@ On a synthetic fixture, add `--action-labels` to include short captions. The def
 - **Separate the test setup from the product.** A blocked CDN can create a cascade of broken images. A synthetic 503 measures the app's response to a fault. It says nothing about production uptime.
 - **Check the exit code.** 0 can include warnings or skips. 1 indicates a failed check, or a warning or skip under `--strict`. 2 indicates execution failure. The [JSON ledger](benchmark/labels.json) shows how findings were verified in the blind run.
 
-## Results on ten projects
+## Results on 30 projects
+
+The [sequential browser repeat](benchmark/0.8.0/sequential/README.md) found the same 14 false positives as 0.7.0. Of 230 signals, 154 had supporting evidence, 50 reflected test conditions and 12 remained unresolved. The tool attempted 106 of 118 recorded paths. On 90 paths the target was reachable with both mouse and emulated touch. None of those hit tests activated the final control.
+
+Run `node benchmark/0.8.0/verify.mjs` to check both recorded passes without installing dependencies. The [comparison](benchmark/0.8.0/README.md) explains why the concurrent run missed three false alarms. If you tested a screen yourself, [share a result](https://github.com/kostja172839/frontend-review/issues/new?template=field-report.md). Misses and false alarms help too.
+
+### Earlier results on ten projects
 
 The [0.6.0 rerun](benchmark/0.6.0/README.md) on the same snapshots retained all 54 confirmed signals and reduced known false alarms from **16 to 6**. Precision among decided cases rose from 54/70 to 54/60. Confirmed signals accounted for 54/90 of the new queue. Twenty signals came from the environment and ten remained unresolved. The sample guided development, so results on new projects may differ. Recount with `node benchmark/0.6.0/count.mjs`.
 

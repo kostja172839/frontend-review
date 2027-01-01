@@ -1,0 +1,308 @@
+[
+  {
+    "version": "before",
+    "scanner": "0.8.0",
+    "exitCode": 1,
+    "failedChecks": [
+      "names"
+    ],
+    "mobileStatus": "info",
+    "runs": [
+      {
+        "id": "menu-about",
+        "core": false,
+        "supportedDevices": [],
+        "flowHash": "7486e0f9de69a0ab0d8c6912207e50210ce94bf3658723c1ab7b19eff5654523",
+        "ready": "[data-cy=head-sidebar-button]",
+        "outcome": "[data-panel=About]",
+        "paths": [
+          [
+            {
+              "click": "[data-cy=head-sidebar-button]"
+            },
+            {
+              "click": "[data-cy=sidebar-about-button]"
+            }
+          ]
+        ],
+        "attempts": [
+          {
+            "profile": "desktop",
+            "path": 0,
+            "repeat": 1,
+            "completed": 2,
+            "result": "passed"
+          },
+          {
+            "profile": "narrow",
+            "path": 0,
+            "repeat": 1,
+            "completed": 2,
+            "result": "passed"
+          },
+          {
+            "profile": "touch",
+            "path": 0,
+            "repeat": 1,
+            "completed": 2,
+            "result": "passed"
+          },
+          {
+            "profile": "desktop",
+            "path": 0,
+            "repeat": 2,
+            "completed": 2,
+            "result": "passed"
+          },
+          {
+            "profile": "narrow",
+            "path": 0,
+            "repeat": 2,
+            "completed": 2,
+            "result": "passed"
+          },
+          {
+            "profile": "touch",
+            "path": 0,
+            "repeat": 2,
+            "completed": 2,
+            "result": "passed"
+          }
+        ],
+        "decision": {
+          "state": "verified",
+          "reason": "direct"
+        }
+      },
+      {
+        "id": "search-menu-about",
+        "core": false,
+        "supportedDevices": [],
+        "flowHash": "75ca26dcd15d921fd4d403ef240134a05640ffc6e132557e9e8b6962dc819e33",
+        "ready": "[data-cy=head-sidebar-button]",
+        "outcome": "[data-panel=About]",
+        "paths": [
+          [
+            {
+              "click": "[data-cy=button-search-type-menu], [data-cy=mobile-head-search-button]"
+            },
+            {
+              "click": "body:has(input[role=combobox]) [data-cy=head-sidebar-button]"
+            },
+            {
+              "click": "[data-cy=sidebar-about-button]"
+            }
+          ]
+        ],
+        "attempts": [
+          {
+            "profile": "desktop",
+            "path": 0,
+            "repeat": 1,
+            "completed": 3,
+            "result": "passed"
+          },
+          {
+            "profile": "narrow",
+            "path": 0,
+            "repeat": 1,
+            "completed": 2,
+            "result": "failed",
+            "reason": "not-actionable",
+            "failedAt": 3
+          },
+          {
+            "profile": "touch",
+            "path": 0,
+            "repeat": 1,
+            "completed": 2,
+            "result": "failed",
+            "reason": "not-actionable",
+            "failedAt": 3
+          },
+          {
+            "profile": "desktop",
+            "path": 0,
+            "repeat": 2,
+            "completed": 3,
+            "result": "passed"
+          },
+          {
+            "profile": "narrow",
+            "path": 0,
+            "repeat": 2,
+            "completed": 2,
+            "result": "failed",
+            "reason": "not-actionable",
+            "failedAt": 3
+          },
+          {
+            "profile": "touch",
+            "path": 0,
+            "repeat": 2,
+            "completed": 2,
+            "result": "failed",
+            "reason": "not-actionable",
+            "failedAt": 3
+          }
+        ],
+        "decision": {
+          "state": "advisory",
+          "reason": "secondary"
+        }
+      }
+    ],
+    "buildHash": "3a555f0d193d31f19fb1e59f72261c2172bc5f3d0f92dcaea14362e34c8bd414",
+    "freshContexts": true,
+    "physicalDeviceTestedByEngine": false
+  },
+  {
+    "version": "after",
+    "scanner": "0.8.0",
+    "exitCode": 1,
+    "failedChecks": [
+      "names"
+    ],
+    "mobileStatus": "pass",
+    "runs": [
+      {
+        "id": "menu-about",
+        "core": false,
+        "supportedDevices": [],
+        "flowHash": "7486e0f9de69a0ab0d8c6912207e50210ce94bf3658723c1ab7b19eff5654523",
+        "ready": "[data-cy=head-sidebar-button]",
+        "outcome": "[data-panel=About]",
+        "paths": [
+          [
+            {
+              "click": "[data-cy=head-sidebar-button]"
+            },
+            {
+              "click": "[data-cy=sidebar-about-button]"
+            }
+          ]
+        ],
+        "attempts": [
+          {
+            "profile": "desktop",
+            "path": 0,
+            "repeat": 1,
+            "completed": 2,
+            "result": "passed"
+          },
+          {
+            "profile": "narrow",
+            "path": 0,
+            "repeat": 1,
+            "completed": 2,
+            "result": "passed"
+          },
+          {
+            "profile": "touch",
+            "path": 0,
+            "repeat": 1,
+            "completed": 2,
+            "result": "passed"
+          },
+          {
+            "profile": "desktop",
+            "path": 0,
+            "repeat": 2,
+            "completed": 2,
+            "result": "passed"
+          },
+          {
+            "profile": "narrow",
+            "path": 0,
+            "repeat": 2,
+            "completed": 2,
+            "result": "passed"
+          },
+          {
+            "profile": "touch",
+            "path": 0,
+            "repeat": 2,
+            "completed": 2,
+            "result": "passed"
+          }
+        ],
+        "decision": {
+          "state": "verified",
+          "reason": "direct"
+        }
+      },
+      {
+        "id": "search-menu-about",
+        "core": false,
+        "supportedDevices": [],
+        "flowHash": "75ca26dcd15d921fd4d403ef240134a05640ffc6e132557e9e8b6962dc819e33",
+        "ready": "[data-cy=head-sidebar-button]",
+        "outcome": "[data-panel=About]",
+        "paths": [
+          [
+            {
+              "click": "[data-cy=button-search-type-menu], [data-cy=mobile-head-search-button]"
+            },
+            {
+              "click": "body:has(input[role=combobox]) [data-cy=head-sidebar-button]"
+            },
+            {
+              "click": "[data-cy=sidebar-about-button]"
+            }
+          ]
+        ],
+        "attempts": [
+          {
+            "profile": "desktop",
+            "path": 0,
+            "repeat": 1,
+            "completed": 3,
+            "result": "passed"
+          },
+          {
+            "profile": "narrow",
+            "path": 0,
+            "repeat": 1,
+            "completed": 3,
+            "result": "passed"
+          },
+          {
+            "profile": "touch",
+            "path": 0,
+            "repeat": 1,
+            "completed": 3,
+            "result": "passed"
+          },
+          {
+            "profile": "desktop",
+            "path": 0,
+            "repeat": 2,
+            "completed": 3,
+            "result": "passed"
+          },
+          {
+            "profile": "narrow",
+            "path": 0,
+            "repeat": 2,
+            "completed": 3,
+            "result": "passed"
+          },
+          {
+            "profile": "touch",
+            "path": 0,
+            "repeat": 2,
+            "completed": 3,
+            "result": "passed"
+          }
+        ],
+        "decision": {
+          "state": "verified",
+          "reason": "direct"
+        }
+      }
+    ],
+    "buildHash": "3fb32142ff4b43f8be304b1ba2c5f1b4074b8601e3c858857f26e304f1bdf449",
+    "freshContexts": true,
+    "physicalDeviceTestedByEngine": false
+  }
+]

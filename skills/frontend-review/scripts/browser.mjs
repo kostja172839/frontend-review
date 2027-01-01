@@ -4,9 +4,12 @@ import { resolveChromium, startLocalFactory } from './launch.mjs'
 import { inspectForms } from './forms.mjs'
 import { snapshotActions, inspectMobile } from './mobile-panels.mjs'
 import { diagnose } from './mobile-evidence.mjs'
+import { verifyPaths } from './mobile-replay.mjs'
+import { reviewMobileFlows } from './mobile-flows.mjs'
 
 import { localFile } from './static-file.mjs'
 import { activeChecks } from './probe-suite.mjs'
+import { dataRequest, fragmentTargets, resolveFragments } from './browser-witness.mjs'
 const widthSet = [1366, 390]
 const localHost = new Set(['127.0.0.1', 'localhost', '[::1]'])
 export function localUrl(s) {
@@ -124,7 +127,7 @@ async function visit(
         denied++
         return handler.abort()
       }
-      if (['fetch', 'xhr'].includes(type)) {
+      if (dataRequest(type, u.pathname)) {
         apiCount++
         if (fault && req.method() === 'GET') {
           if (fault.empty) {
@@ -151,6 +154,8 @@ async function visit(
       if (!staticRoot) return handler.continue()
       const file = localFile(staticRoot, u.pathname)
       if (!file) {
+        // An unsupported static asset still limits the harness. Keep its
+        // severity separate from eligibility for API fault injection.
         if (['fetch', 'xhr'].includes(type)) missingAPI = true
         return handler.fulfill({ status: 404, body: '' })
       }
@@ -165,6 +170,7 @@ async function visit(
         pending = 0
       page.on('response', (r) => {
         const req = r.request()
+        const cap = req.resourceType() === 'script' ? 16e6 : 8e6
         if (
           req.method() !== 'GET' ||
           !r.ok() ||
@@ -172,7 +178,7 @@ async function visit(
           !['document', 'script', 'stylesheet', 'font', 'image', 'xhr', 'fetch'].includes(
             req.resourceType()
           ) ||
-          Number(r.headers()['content-length']) > 8e6 ||
+          Number(r.headers()['content-length']) > cap ||
           pending++ >= 160 ||
           bytes > 28e6
         )
@@ -181,7 +187,7 @@ async function visit(
           r
             .body()
             .then((body) => {
-              if (body.length > 8e6 || bytes + body.length > 28e6) return
+              if (body.length > cap || bytes + body.length > 28e6) return
               bytes += body.length
               replay.set(r.url(), { status: r.status(), contentType: r.headers()['content-type'], body })
             })
@@ -197,7 +203,7 @@ async function visit(
         width === 1366 &&
         resp.ok() &&
         req.method() === 'GET' &&
-        ['fetch', 'xhr'].includes(req.resourceType()) &&
+        dataRequest(req.resourceType(), new URL(req.url()).pathname) &&
         resp.url().startsWith(url.origin + '/') &&
         /json/i.test(resp.headers()['content-type'] || '') &&
         Number(resp.headers()['content-length'] || 0) < 1500000 &&
@@ -225,12 +231,6 @@ async function visit(
       const text = (document.body?.innerText || '').trim()
       const shown = (n) => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden'
       const has = (q) => Array.from(document.querySelectorAll(q)).some(shown)
-      const broken = [...document.querySelectorAll('a[href^="#"]')].filter((a) => {
-        const h = a.getAttribute('href')
-        if (!shown(a) || !/^#[\w-]+$/u.test(h) || a.hasAttribute('role') || a.hasAttribute('onclick'))
-          return false
-        return !document.getElementById(h.slice(1)) && !document.getElementsByName(h.slice(1)).length
-      }).length
       return {
         empty: !text && !has('img,svg,video,canvas,button,input,textarea,iframe,[role=button]'),
         technical:
@@ -243,11 +243,11 @@ async function visit(
           /не удалось|повторить|try again|retry|service unavailable|went wrong|failed to load|ошибка загрузки|\berror (?:while )?loading (?:the )?(?:page|data|content)\b|\bplease (?:try )?refresh(?:ing)? (?:this |the )?page\b/i.test(
             text
           ),
-        broken,
-        hasHash: has('a[href^="#"]'),
+        serverError: /服务器(?:出错|错误|异常|故障)|无法加载|加载失败|重新尝试|サーバーエラー|読み込めません|erreur (?:du )?serveur|error del servidor|server error|fehler beim laden|ошибка сервера|ошибка при загрузке/i.test(text),
         count: document.querySelectorAll('input,button,[role=button],a[href]').length,
       }
     })
+    state.error ||= state.serverError
     if (inject) {
       let restored = null
       const retry = page.getByRole('button', { name: /^(повторить|повторить попытку|retry|try again)$/i })
@@ -343,6 +343,10 @@ async function visit(
           'warning'
         )
       )
+    const fragments = await page.evaluate(fragmentTargets)
+    const resolved = await resolveFragments({ browser, url, width, staticRoot: assetRoot, replay }, fragments.missing)
+    state.broken = fragments.missing.length - resolved
+    state.hasHash = fragments.any
     const checks = [
       item(
         'runtime',
@@ -354,7 +358,7 @@ async function visit(
         'network',
         'Загрузка ресурсов',
         network,
-        'Запросов fetch / XHR — ' + apiCount + '. Групп сбоев — ' + failed.size + '.'
+        'Запросов данных fetch / XHR — ' + apiCount + '. Групп сбоев — ' + failed.size + '.'
       ),
       item(
         'links',
@@ -369,7 +373,8 @@ async function visit(
               ),
             ]
           : [],
-        state.hasHash ? 'Якорей без цели — ' + state.broken + '.' : 'Видимых якорей нет.',
+        state.hasHash ? 'Якорей без цели — ' + state.broken + '.' +
+          (resolved ? ' Связано с изменением фильтра при повторной проверке — ' + resolved + '.' : '') : 'Видимых якорей нет.',
         !state.hasHash
       ),
     ]
@@ -438,8 +443,9 @@ async function visit(
         capture,
         localAsset,
         observed,
-        { actionLabels, mobileGeometry }
+        { actionLabels, mobileGeometry, replay, staticRoot: assetRoot, url: url.href }
       )
+      await verifyPaths({ browser, url, staticRoot: assetRoot, replay, desktop: desktop.actions, details })
       const actionable = details.unresolved.filter((a) => a.reason !== 'hidden-mode')
       details.modeLimited = details.unresolved.length - actionable.length
       // Both controls require setup. Keep the evidence, but do not claim a
@@ -515,6 +521,7 @@ async function visit(
           : '') +
         (details.observed ? ' Учтён отдельный обход меню после раскрытия.' : '') +
         ' Совпадение подписи или адреса не доказывает результат действия.' +
+        (details.unstable?.length ? ' Меняются при повторе на той же ширине — ' + details.unstable.length + '.' : '') +
         (details.modeLimited ? ' Скрыты в явно ограниченном режиме — ' + details.modeLimited + '.' : '') +
         (details.disabledBoth ? ' Отключены в обоих окнах — ' + details.disabledBoth + '.' : '') +
         (details.omittedExamples
@@ -580,6 +587,7 @@ export async function reviewBrowser(project, dirs, opts, notes) {
         '. Внешние источники и WebSocket отключены.'
     )
     const results = []
+    let mobileFlows
     for (const [index, path] of [
       url.pathname,
       ...(opts.routes || []).filter((p) => p !== url.pathname),
@@ -600,6 +608,12 @@ export async function reviewBrowser(project, dirs, opts, notes) {
       let desktop
       for (const width of widthSet) {
         const run = await visit(browser, { ...common, width, evidence: opts.evidence, desktop })
+        if (width === 390 && !index && opts.mobileFlows) {
+          mobileFlows = await reviewMobileFlows(
+            { browser, url: target, staticRoot: common.assetRoot, replay: common.replay },
+            opts.mobileFlows, !app && !opts.url ? opts.headDist : null
+          )
+        }
         if (width === 1366) desktop = run.state
         // Preserve the established mobile-first report order.
         results.splice(results.length - (width === 390 ? 1 : 0), 0, { checks: run.checks, width, route })
@@ -619,7 +633,8 @@ export async function reviewBrowser(project, dirs, opts, notes) {
               inject: { id: 'offline' },
             })
             if (probe.failed.some((f) => f.endsWith('503'))) {
-              const visible = probe.state.error && !run.state.error
+              const visible = (probe.state.error && !run.state.error) ||
+                (probe.state.serverError && !run.state.serverError)
               const hits = []
               if (probe.state.empty || probe.errors)
                 hits.push(
@@ -765,7 +780,7 @@ export async function reviewBrowser(project, dirs, opts, notes) {
         }
       }
     }
-    return fold(results)
+    return [...fold(results), ...(mobileFlows ? [mobileFlows] : [])]
   } catch (e) {
     if (process.env.FR_BUILD_DEBUG === '1') console.error(e)
     return skip(

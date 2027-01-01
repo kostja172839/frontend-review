@@ -1,0 +1,20 @@
+{
+  "commit": "c469b6c967fa21b18da2ceb4124e20587dcbdc23",
+  "index": "58c55ab42d775552a4c497098402bae87f4618a81c29074fd415ed803b1de78a",
+  "version": "0.7.0",
+  "path": {
+    "desktop": "html > :nth-child(2) > :nth-child(5) > :nth-child(1) > :nth-child(2) > :nth-child(1) > :nth-child(1) > :nth-child(1)",
+    "method": "panel",
+    "target": "html > :nth-child(2) > :nth-child(5) > :nth-child(1) > :nth-child(2) > :nth-child(1) > :nth-child(1) > :nth-child(1)",
+    "via": [
+      {
+        "kind": "aria-haspopup",
+        "selector": "html > :nth-child(2) > :nth-child(3) > :nth-child(1) > :nth-child(3)"
+      },
+      {
+        "kind": "panel-toggle",
+        "selector": "html > :nth-child(2) > :nth-child(12) > :nth-child(1) > :nth-child(1) > :nth-child(9)"
+      }
+    ]
+  }
+}

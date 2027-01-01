@@ -42,6 +42,20 @@ test(
       '<button onclick="document.getElementById(\'' + id + '\').hidden=false">' + label + '</button>'
     const pair =
       '<aside hidden id="one"><button>One</button></aside><aside hidden id="two"><button>Two</button></aside>'
+    await t.test('a newly revealed row clipped vertically requires a non-scrollable ancestor', async () => {
+      for (const overflow of ['hidden','clip','auto','scroll']) {
+        const result = await run(panel('links') +
+          '<nav id="links" hidden style="height:40px;overflow-y:'+overflow+'">' +
+          '<a href="/news" style="display:block;height:36px">News</a><a href="/next" style="display:block;padding:18px">More</a></nav>')
+        assert.equal(result.findings.some(f => f.code==='MOBILE_MENU_CLIPPED'), /hidden|clip/.test(overflow))
+      }
+    })
+    await t.test('horizontal truncation is checked again after opening', async () => {
+      const result = await run(panel('links') +
+        '<nav id="links" hidden><a href="/schedule" style="display:block;width:40px;white-space:nowrap;overflow:hidden">Upcoming activities</a></nav>')
+      assert.deepEqual(result.findings.map(f => f.code), ['MOBILE_MENU_CLIPPED'])
+      assert.ok(result.details.openClip.pixels > 2)
+    })
     await t.test('distinct revealed controls and clipped characters', async () => {
       const result = await run(
         panel('one') +

@@ -1,3 +1,5 @@
+import { readdirSync, lstatSync } from 'node:fs'
+import { evidenceIndex } from './evidence.mjs'
 import { Worker } from 'node:worker_threads'
 import { basename, join } from 'node:path'
 import { attachChunkEvidence, indexChunks } from './chunk-evidence.mjs'
@@ -13,7 +15,7 @@ import { reviewSource } from './source.mjs'
 import { autoRollout } from './auto-rollout.mjs'
 import { discover, qualityChecks } from './quality.mjs'
 import { reviewBrowser } from './browser.mjs'
-export const version = '0.6.0'
+export const version = '0.8.0'
 const titles = {
   bundle: 'Стартовая загрузка и отложенные маршруты',
   race: 'Порядок ответов',
@@ -296,6 +298,10 @@ export async function review(opts) {
         c.details?.unparsed ||
         c.details?.runs?.some((r) => r.incomplete)
     )
+  const screenshots = opts.evidence && needBrowser && lstatSync(opts.evidence, { throwIfNoEntry: false })?.isDirectory()
+    ? readdirSync(opts.evidence).filter(file => /^[a-z0-9_-]+\.png$/i.test(file)).sort()
+    : []
+  const evidence = evidenceIndex(checks, screenshots)
   const exitCode = reviewExitCode(checks, incomplete, opts.strict)
   return {
     reportKind: 'frontend-review',
@@ -313,6 +319,7 @@ export async function review(opts) {
     impact: scope,
     notes,
     checks,
+    evidence,
     exitCode,
   }
 }
@@ -321,8 +328,10 @@ export function reviewExitCode(checks, incomplete, strict) {
   if (checks.some((c) => c.status === 'error')) return 2
   if (checks.some((c) => c.status === 'fail')) return 1
   const advisoryOnly = (c) =>
-    c.id === 'responsive' &&
+    (c.id === 'responsive' || c.id === 'mobileFlows') &&
     c.status === 'info' &&
-    c.findings.every((f) => f.code === 'MOBILE_ACTION' && f.advisory === true)
+    (c.id !== 'mobileFlows' || c.findings.length > 0) &&
+    c.findings.every((f) =>
+      f.code === (c.id === 'responsive' ? 'MOBILE_ACTION' : 'MOBILE_FLOW_REVIEW') && f.advisory === true)
   return strict && (incomplete || checks.some((c) => c.status !== 'pass' && !advisoryOnly(c))) ? 1 : 0
 }

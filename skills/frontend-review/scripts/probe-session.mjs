@@ -78,6 +78,8 @@ export function createProbeSession({
   replay,
   evidence,
   width = 1366,
+  touch = false,
+  onLimit,
   group = 'run',
 }) {
   if (
@@ -104,6 +106,8 @@ export function createProbeSession({
     if (closed || ++pages > 12) throw Error('Probe context limit')
     const context = await browser.newContext({
       viewport: { width, height: width === 390 ? 844 : 900 },
+      hasTouch: touch,
+      isMobile: touch,
       serviceWorkers: 'block',
       acceptDownloads: false,
       permissions: [],
@@ -117,7 +121,10 @@ export function createProbeSession({
     context.setDefaultTimeout(1550)
     context.setDefaultNavigationTimeout(5800)
     if (!context.routeWebSocket) throw Error('Missing Playwright WebSocket routing')
-    await context.routeWebSocket('**/*', (ws) => ws.close())
+    await context.routeWebSocket('**/*', (ws) => {
+      onLimit?.('socket')
+      return ws.close()
+    })
     let entry = true,
       count = 0
     // No continue/fallback on this context. Even same-origin requests cannot reach a server.
@@ -143,7 +150,15 @@ export function createProbeSession({
       }
     })
     const page = await context.newPage()
+    if (onLimit) {
+      page.on('requestfailed', () => onLimit('request'))
+      page.on('response', r => { if (!r.ok()) onLimit('response') })
+      page.on('pageerror', () => onLimit('script'))
+      page.on('dialog', d => { onLimit('dialog'); void d.dismiss().catch(() => {}) })
+      page.on('download', () => onLimit('download'))
+    }
     context.on('page', (popup) => {
+      if (popup !== page) onLimit?.('popup')
       if (popup !== page) void popup.close().catch(() => {})
     })
     const response = await page.goto(url.href, { waitUntil: 'domcontentloaded' })

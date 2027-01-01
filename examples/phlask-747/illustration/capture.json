@@ -1,0 +1,33 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "clip": {
+    "x": 0,
+    "y": 0,
+    "width": 390,
+    "height": 272
+  },
+  "mode": "narrow, mouse",
+  "browser": "159.0.4402.78",
+  "playwright": "1.62.1",
+  "builds": {
+    "before": {
+      "revision": "573c1aa",
+      "center": {
+        "x": 78.203125,
+        "y": 106
+      },
+      "target": "Search"
+    },
+    "after": {
+      "revision": "9786bab",
+      "center": {
+        "x": 78.203125,
+        "y": 106
+      },
+      "target": "About"
+    }
+  }
+}

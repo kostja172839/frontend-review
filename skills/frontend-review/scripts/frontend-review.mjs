@@ -4,9 +4,11 @@ import { dirname, extname, resolve, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { lstatSync, readFileSync, realpathSync, writeFileSync, mkdirSync } from 'node:fs'
 import { review, version } from './review.mjs'
+import { englishReport } from './english.mjs'
 import { renderHtml } from './html.mjs'
 import { clean, reportMarker } from './project.mjs'
 import { localUrl } from './browser.mjs'
+import { loadFlows } from './mobile-policy.mjs'
 
 const help =
   `frontend-review • v` +
@@ -23,12 +25,15 @@ node frontend-review.mjs --repo DIR [--base REF | --all] [параметры]
   --routes /cart,/orders         до 4 дополнительных путей для --auto
   --evidence DIR                 снимки экранов --auto в новом каталоге
   --action-labels                короткие подписи путей в отчёте, только для тестовых данных
+  --mobile-flows FILE.json       проверка результата доверенных сценариев на первом экране
+  --device-evidence FILE.json    подтверждение команды для --mobile-flows и статического --head-dist
   --base-dist DIR --head-dist DIR готовые сборки Vite с манифестами
   --auto --check browser --head-dist DIR  готовая статика с index.html без сборки
   --entry KEY                    ключ входа Vite, если их несколько
   --max-growth N                 предел роста старта в байтах gzip
   --max-route-growth N           предел роста каждого сопоставленного пути
   --strict                       также вернуть 1 при предупреждениях и пропусках
+  --lang ru|en                   язык терминала и HTML · console and HTML language
   --json                         JSON в stdout
   --out FILE.html|FILE.json      записать отчёт
   --force                        заменить свой предыдущий отчёт
@@ -41,6 +46,7 @@ node frontend-review.mjs --repo DIR [--base REF | --all] [параметры]
   --rollout FILE.mjs             исполнить адаптер версий
 `
 const strings = [
+  'lang',
   'repo',
   'base',
   'check',
@@ -55,6 +61,8 @@ const strings = [
   'url',
   'routes',
   'evidence',
+  'mobile-flows',
+  'device-evidence',
 ]
 const flags = ['all', 'build', 'json', 'force', 'strict', 'auto', 'extended', 'action-labels']
 const options = Object.fromEntries([
@@ -71,6 +79,7 @@ function number(value) {
 }
 function configure(v, preset) {
   for (const key of strings) if (key in v && !v[key].trim()) throw Error('Пустое значение --' + key)
+  if (v.lang && !['ru', 'en'].includes(v.lang)) throw Error('Use --lang ru or --lang en.')
   const check = (
     v.check ??
     'bundle,race,rollout' + (v.auto || v.extended ? ',source' : '') + (v.auto ? ',types,tests,browser' : '')
@@ -85,9 +94,11 @@ function configure(v, preset) {
   if (v.auto && preset) throw Error('Для автоматической проверки достаточно --auto.')
   if (check.some((s) => ['types', 'tests', 'browser'].includes(s)) && !v.auto)
     throw Error('Для проверки в браузере или выполнения проекта нужен --auto.')
-  if ((v.url || v.routes || v.evidence || v['action-labels']) && !check.includes('browser'))
+  if ((v.url || v.routes || v.evidence || v['action-labels'] || v['mobile-flows']) && !check.includes('browser'))
     throw Error('Добавь --auto и проверку browser.')
   if (v.url) localUrl(v.url)
+  if (v['device-evidence'] && (!v['mobile-flows'] || !v['head-dist'] || v.url))
+    throw Error('--device-evidence requires --mobile-flows and a static --head-dist without --url.')
   const routes = v.routes?.split(',') || []
   if (routes.length > 4 || routes.some((r) => !/^\/(?!\/)[\w./-]*$/.test(r) || r.includes('..')))
     throw Error('Укажите до 4 локальных путей без параметров.')
@@ -100,6 +111,7 @@ function configure(v, preset) {
     url: v.url,
     evidence: v.evidence && resolve(v.evidence),
     actionLabels: v['action-labels'],
+    mobileFlows: v['mobile-flows'] && loadFlows(v['mobile-flows'], v['device-evidence']),
     repo: v.repo,
     base: v.base,
     all: v.all,
@@ -199,6 +211,17 @@ export async function cli(args, preset) {
     const schema = preset ? { ...options, [preset.flag]: { type: 'boolean' } } : options
     const { values: v } = parseArgs({ args, options: schema, strict: true })
     if (v.help) {
+      if (v.lang === 'en') {
+        console.log('Frontend Review ' + version + '\n' +
+          'node frontend-review.mjs --repo DIR [--base REF | --all] [--auto | --extended] [--lang en]\n' +
+          'Read Git and source by default. Use --extended for static rules. --auto executes trusted code.\n' +
+          'Use --auto --check browser --head-dist DIR for static files or --url URL for a loopback app.\n' +
+          'Choose --check bundle,race,rollout,source,types,tests,browser or a subset.\n' +
+          'Save --out FILE.html or FILE.json and --evidence NEW_DIR. --json writes raw JSON to stdout.\n' +
+          'Use --mobile-flows FILE.json to verify outcomes. --device-evidence FILE.json needs a trusted static --head-dist.\n' +
+          'Use --strict for warnings and skips. The full option list is available with --help in Russian.')
+        return 0
+      }
       console.log(help + (preset ? '  --' + preset.flag + '                 ' + preset.help + '\n' : ''))
       return 0
     }
@@ -213,13 +236,13 @@ export async function cli(args, preset) {
       const evidence = opts.evidence && relative(dirname(opts.out), opts.evidence).split(sep).join('/')
       const body =
         extname(opts.out).toLowerCase() === '.html'
-          ? reportMarker + '\n' + renderHtml(result, evidence)
+          ? reportMarker + '\n' + (v.lang === 'en' ? englishReport(result, evidence, true) : renderHtml(result, evidence))
           : json + '\n'
       mkdirSync(dirname(opts.out), { recursive: true })
       writeFileSync(opts.out, body, { encoding: 'utf8', flag: v.force ? 'w' : 'wx' })
-      if (!v.json) console.error('Отчёт • ' + clean(opts.out))
+      if (!v.json) console.error((v.lang === 'en' ? 'Report • ' : 'Отчёт • ') + clean(opts.out))
     }
-    console.log(v.json ? json : format(result))
+    console.log(v.json ? json : v.lang === 'en' ? englishReport(result) : format(result))
     return result.exitCode
   } catch (error) {
     console.error('frontend-review • ' + clean(error.message) + '\nСправка — --help')

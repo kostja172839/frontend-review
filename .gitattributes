@@ -2,3 +2,5 @@
 skills/frontend-review/** -text
 benchmark/original/** -text
 benchmark/lock.json -text
+# The 0.8.0 comparison stores the original byte digest of the 0.7.0 labels.
+benchmark/0.7.0/comparison.json -text

@@ -1,6 +1,10 @@
 /** A title and menu row may punctuate the same keyboard hint differently.
  * Require the entire shortcut, including any alternatives, on both sides. */
-const shortcutName = (name) => name?.replace(/ \(((?:ctrl|alt|shift|cmd)[+ ][^()]{1,48})\)$/iu, ' $1')
+export const shortcutName = (name) => name?.replace(/ \(((?:ctrl|alt|shift|cmd)[+ ][^()]{1,48})\)$/iu, ' $1')
+
+// Keep raw opener identities private. Saved reports are evidence, never click instructions.
+const panelCaptions = new WeakMap()
+export const panelCaption = (step) => panelCaptions.get(step)
 
 /** Match a cohort across snapshots. Omit runtime strings and URLs by default. */
 export function trackActions(desktop, mobile, observed, options = {}) {
@@ -42,7 +46,11 @@ export function trackActions(desktop, mobile, observed, options = {}) {
         method,
         target,
         ...caption(a.name),
-        via: via.map((s) => ({ kind: s.kind, selector: s.selector, ...caption(s.caption) })),
+        via: via.map((s) => {
+          const step = { kind: s.kind, selector: s.selector, ...caption(s.caption) }
+          if (s.caption) panelCaptions.set(step, s.caption)
+          return step
+        }),
       })
   }
   function match(actions, method, via = []) {
@@ -61,11 +69,11 @@ export function trackActions(desktop, mobile, observed, options = {}) {
         unavailable.set(a.selector, 'disabled')
     }
   }
-  function destinations(actions) {
+  function destinations(actions, via = []) {
     for (const a of pending())
       if (a.href) {
         const link = actions.find((b) => b.href === a.href && !b.disabled && b.hit === true)
-        if (link) resolve(a, 'destination', link.selector, link.via)
+        if (link) resolve(a, 'destination', link.selector, link.via || via)
       }
   }
   match(mobile)
@@ -77,6 +85,17 @@ export function trackActions(desktop, mobile, observed, options = {}) {
     match(observed, 'menu')
     destinations(observed)
     details.observed = before - pending().length
+  }
+  // A changing list is not a recovered action. Keep its selectors in a
+  // separate audit trail and exclude it from the comparable desktop cohort.
+  function unstable(actions) {
+    for (const a of actions) {
+      const group = required.has(key(a)) ? details : details.textActions
+      if (!required.delete(key(a)) && !supplemental.delete(key(a))) continue
+      group.desktop--
+      group.initialMissing--
+      ;(details.unstable ??= []).push({ selector: a.selector, reason: 'varying-list' })
+    }
   }
   function finish(diagnostics = {}) {
     details.remaining = required.size
@@ -99,7 +118,7 @@ export function trackActions(desktop, mobile, observed, options = {}) {
     })
     return { details, missing: details.unresolved.map((a) => a.selector) }
   }
-  return { details, pending, required, supplemental, caption, match, resolve, finish }
+  return { details, pending, required, supplemental, caption, match, destinations, resolve, unstable, finish }
 }
 
 // Annotate a specific counterpart only when the desktop selector still names

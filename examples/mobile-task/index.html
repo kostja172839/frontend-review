@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview a draft</title>
+<style>
+  body { max-width:32rem; margin:4rem auto; padding:0 1rem; color:#152836; font:18px/1.5 system-ui }
+  button { padding:.6rem 1rem; font:inherit }
+  #menu { display:none }
+  @media(max-width:600px) { #preview { display:none } #menu { display:inline-block } }
+</style>
+<main id="draft">
+  <h1>Review a draft</h1>
+  <button type="button" id="preview">Preview draft</button>
+  <button type="button" id="menu" aria-expanded="false" aria-controls="panel">More</button>
+  <div id="panel" hidden><button type="button" id="alternate">Preview draft</button></div>
+  <section id="result" hidden><h2>Draft preview</h2><p>Three ways to grow herbs on a windowsill</p></section>
+</main>
+<script>
+  const byId = id => document.getElementById(id)
+  byId('menu').onclick = () => {
+    byId('panel').hidden = !byId('panel').hidden
+    byId('menu').setAttribute('aria-expanded', String(!byId('panel').hidden))
+  }
+  byId('preview').onclick = byId('alternate').onclick = () => { byId('result').hidden = false }
+</script>
+</html>

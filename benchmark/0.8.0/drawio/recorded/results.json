@@ -1,0 +1,232 @@
+{
+  "commit": "c469b6c967fa21b18da2ceb4124e20587dcbdc23",
+  "playwright": "1.62.1",
+  "source": "Local draw.io snapshot, unmodified application. Separate outcome check, not an automatic CLI verdict.",
+  "runs": [
+    {
+      "name": "desktop",
+      "width": 1366,
+      "height": 900,
+      "touch": false,
+      "pass": 1,
+      "route": [
+        {
+          "step": "Search",
+          "savedSelector": true
+        }
+      ],
+      "blocked": [
+        "https://apis.google.com/js/api.js"
+      ],
+      "missing": [],
+      "errors": [],
+      "initialSearchHit": true,
+      "restoredSearchHit": true,
+      "inserted": [
+        {
+          "d": "M 400 340 L 460 380 L 400 420 Z",
+          "x": 654.5,
+          "y": 442.5,
+          "w": 60,
+          "h": 80,
+          "inView": true
+        }
+      ],
+      "shapesAfterUndo": 0,
+      "passed": true
+    },
+    {
+      "name": "narrow",
+      "width": 390,
+      "height": 844,
+      "touch": false,
+      "pass": 1,
+      "route": [
+        {
+          "step": "View",
+          "savedSelector": true
+        },
+        {
+          "step": "Shapes",
+          "savedSelector": true
+        },
+        {
+          "step": "Search",
+          "savedSelector": true
+        }
+      ],
+      "blocked": [
+        "https://apis.google.com/js/api.js"
+      ],
+      "missing": [],
+      "errors": [],
+      "initialSearchHit": false,
+      "restoredSearchHit": true,
+      "inserted": [
+        {
+          "d": "M 260 320 L 320 360 L 260 400 Z",
+          "x": 260.5,
+          "y": 422.5,
+          "w": 60,
+          "h": 80,
+          "inView": true
+        }
+      ],
+      "shapesAfterUndo": 0,
+      "passed": true
+    },
+    {
+      "name": "touch",
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "pass": 1,
+      "route": [
+        {
+          "step": "View",
+          "savedSelector": true
+        },
+        {
+          "step": "Shapes",
+          "savedSelector": true
+        },
+        {
+          "step": "Search",
+          "savedSelector": true
+        }
+      ],
+      "blocked": [
+        "https://apis.google.com/js/api.js"
+      ],
+      "missing": [],
+      "errors": [],
+      "initialSearchHit": false,
+      "restoredSearchHit": true,
+      "inserted": [
+        {
+          "d": "M 260 320 L 320 360 L 260 400 Z",
+          "x": 260.5,
+          "y": 422.5,
+          "w": 60,
+          "h": 80,
+          "inView": true
+        }
+      ],
+      "shapesAfterUndo": 0,
+      "passed": true
+    },
+    {
+      "name": "desktop",
+      "width": 1366,
+      "height": 900,
+      "touch": false,
+      "pass": 2,
+      "route": [
+        {
+          "step": "Search",
+          "savedSelector": true
+        }
+      ],
+      "blocked": [
+        "https://apis.google.com/js/api.js"
+      ],
+      "missing": [],
+      "errors": [],
+      "initialSearchHit": true,
+      "restoredSearchHit": true,
+      "inserted": [
+        {
+          "d": "M 400 340 L 460 380 L 400 420 Z",
+          "x": 654.5,
+          "y": 442.5,
+          "w": 60,
+          "h": 80,
+          "inView": true
+        }
+      ],
+      "shapesAfterUndo": 0,
+      "passed": true
+    },
+    {
+      "name": "narrow",
+      "width": 390,
+      "height": 844,
+      "touch": false,
+      "pass": 2,
+      "route": [
+        {
+          "step": "View",
+          "savedSelector": true
+        },
+        {
+          "step": "Shapes",
+          "savedSelector": true
+        },
+        {
+          "step": "Search",
+          "savedSelector": true
+        }
+      ],
+      "blocked": [
+        "https://apis.google.com/js/api.js"
+      ],
+      "missing": [],
+      "errors": [],
+      "initialSearchHit": false,
+      "restoredSearchHit": true,
+      "inserted": [
+        {
+          "d": "M 260 320 L 320 360 L 260 400 Z",
+          "x": 260.5,
+          "y": 422.5,
+          "w": 60,
+          "h": 80,
+          "inView": true
+        }
+      ],
+      "shapesAfterUndo": 0,
+      "passed": true
+    },
+    {
+      "name": "touch",
+      "width": 390,
+      "height": 844,
+      "touch": true,
+      "pass": 2,
+      "route": [
+        {
+          "step": "View",
+          "savedSelector": true
+        },
+        {
+          "step": "Shapes",
+          "savedSelector": true
+        },
+        {
+          "step": "Search",
+          "savedSelector": true
+        }
+      ],
+      "blocked": [
+        "https://apis.google.com/js/api.js"
+      ],
+      "missing": [],
+      "errors": [],
+      "initialSearchHit": false,
+      "restoredSearchHit": true,
+      "inserted": [
+        {
+          "d": "M 260 320 L 320 360 L 260 400 Z",
+          "x": 260.5,
+          "y": 422.5,
+          "w": 60,
+          "h": 80,
+          "inView": true
+        }
+      ],
+      "shapesAfterUndo": 0,
+      "passed": true
+    }
+  ],
+  "browser": "159.0.4402.78"
+}

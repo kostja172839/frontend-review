@@ -103,6 +103,7 @@ function inventory() {
     .slice(0, 8)
     .map((el) => [el, lines(el)])
   const clips = [],
+    hiddenRows = [],
     overlaps = []
   const links = [...document.querySelectorAll('a,button,[role=menuitem]')]
     .filter((el) => visible(el) && el.closest('nav,[role=navigation],[role=menu],[role=menubar]'))
@@ -110,6 +111,21 @@ function inventory() {
   for (const link of links) {
     const container = link.closest('nav,[role=navigation],[role=menu],[role=menubar]')
     for (const r of lines(link)) {
+      // A newly expanded menu can expose a full DOM item but clip all
+      // its text vertically. A scrollable ancestor can still reveal it.
+      for (let p = link.parentElement; p; p = p.parentElement) {
+        const css = getComputedStyle(p)
+        if (css.display === 'contents') continue
+        if (/^(auto|scroll)$/.test(css.overflowY) && p.scrollHeight > p.clientHeight) break
+        const rect = p.getBoundingClientRect()
+        if (/^(clip|hidden)$/.test(css.overflowY) && (r.top >= rect.bottom || r.bottom <= rect.top)) {
+          // Padding may remain inside the panel while the words are entirely hidden.
+          if (!link.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)))
+            hiddenRows.push({selector:path(link), pixels: Math.round(r.height)})
+          break
+        }
+        if (p === container) break
+      }
       for (let n = link; n; n = n.parentElement) {
         const rect = n.getBoundingClientRect()
         const amount = Math.max(r.right - rect.right, rect.left - r.left)
@@ -149,7 +165,7 @@ function inventory() {
         }
     }
   }
-  return { menus, controls, clips, overlaps, links: links.length }
+  return { menus, controls, clips, hiddenRows, overlaps, links: links.length }
 }
 
 async function start(ctx, details) {
@@ -213,6 +229,29 @@ export async function probeNavigation(ctx) {
       await ctx.observe?.(page, [...via, { kind: 'menu', selector: target.selector, caption: target.label }])
       const evidence = await ctx.shot(page, 'menu-open-' + (index + 1))
       details.panels.push({ selector: target.selector, added: added.length, evidence })
+      const firstFinding = findings.length
+      const cut = after.clips.find(row => added.includes(row.selector))
+      if (cut && !details.openClip) {
+        details.openClip = cut
+        warning(
+          'MOBILE_MENU_CLIPPED',
+          cut.selector,
+          'После раскрытия меню текст пункта выходит за границу на ' + cut.pixels + ' px.',
+          steps + 'Раскрыть меню и проверить видимость всей подписи.',
+          'Увеличьте ширину пункта или разрешите перенос текста.'
+        )
+      }
+      const hidden = after.hiddenRows.find(row => added.includes(row.selector))
+      if (hidden && !details.hiddenRow) {
+        details.hiddenRow = hidden
+        warning(
+          'MOBILE_MENU_CLIPPED',
+          hidden.selector,
+          'Текст нового пункта целиком за вертикальной границей раскрытого меню.',
+          steps + 'Раскрыть меню и проверить видимость нижних пунктов.',
+          'Уберите фиксированную высоту или разрешите вертикальную прокрутку внутри меню.'
+        )
+      }
       const collision = after.overlaps.find((item) => added.includes(item.selector))
       if (collision && !details.collision) {
         details.collision = collision
@@ -228,6 +267,7 @@ export async function probeNavigation(ctx) {
           'Дать раскрытой области непрозрачный фон и достаточную высоту или сдвинуть контент вниз.'
         )
       }
+      if (evidence) for (const f of findings.slice(firstFinding)) f.capture = evidence
       if (!target.unlabeled || !after.menus.some((m) => m.selector === target.selector && m.unlabeled))
         continue
       const prior = opened.find((o) => o.label === target.label && !o.added.some((s) => added.includes(s)))

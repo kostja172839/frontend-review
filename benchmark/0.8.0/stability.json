@@ -1,0 +1,574 @@
+{
+  "baseline": {
+    "total": 233,
+    "TP": 157,
+    "FP": 14,
+    "ENV": 50,
+    "UNK": 12,
+    "precision": 91.81,
+    "groups": 85
+  },
+  "first": {
+    "total": 243,
+    "TP": 156,
+    "FP": 11,
+    "ENV": 63,
+    "UNK": 13,
+    "precision": 93.41,
+    "groups": 87
+  },
+  "serial": {
+    "total": 230,
+    "TP": 154,
+    "FP": 14,
+    "ENV": 50,
+    "UNK": 12,
+    "precision": 91.67,
+    "groups": 85
+  },
+  "identicalSignalsBothCandidates": {
+    "total": 205,
+    "TP": 142,
+    "FP": 6,
+    "ENV": 47,
+    "UNK": 10,
+    "precision": 95.95,
+    "groups": 84
+  },
+  "identicalMobileBothCandidates": {
+    "total": 18,
+    "TP": 8,
+    "FP": 5,
+    "ENV": 0,
+    "UNK": 5,
+    "precision": 61.54,
+    "groups": 4
+  },
+  "causesOnlyFirst": [
+    "folio/social-links-name",
+    "folio/subtitle-contrast"
+  ],
+  "causesOnlySerial": [],
+  "changes": [
+    {
+      "key": "jspaint",
+      "project": "JS Paint",
+      "first": {
+        "total": 11,
+        "TP": 7,
+        "FP": 0,
+        "ENV": 4,
+        "UNK": 0,
+        "precision": 100,
+        "groups": 2
+      },
+      "serial": {
+        "total": 11,
+        "TP": 7,
+        "FP": 0,
+        "ENV": 4,
+        "UNK": 0,
+        "precision": 100,
+        "groups": 2
+      },
+      "sameIdentity": 5,
+      "sameIdentityAndJudgment": 3,
+      "firstOnly": [
+        [
+          5,
+          "IMAGE_NAME",
+          "TP",
+          "message-icon"
+        ],
+        [
+          6,
+          "IMAGE_NAME",
+          "TP",
+          "message-icon"
+        ],
+        [
+          7,
+          "IMAGE_NAME",
+          "TP",
+          "message-icon"
+        ],
+        [
+          8,
+          "IMAGE_NAME",
+          "TP",
+          "message-icon"
+        ],
+        [
+          9,
+          "IMAGE_NAME",
+          "TP",
+          "message-icon"
+        ],
+        [
+          10,
+          "IMAGE_NAME",
+          "TP",
+          "message-icon"
+        ]
+      ],
+      "serialOnly": [
+        [
+          5,
+          "IMAGE_NAME",
+          "TP",
+          "message-icon"
+        ],
+        [
+          6,
+          "IMAGE_NAME",
+          "TP",
+          "message-icon"
+        ],
+        [
+          7,
+          "IMAGE_NAME",
+          "TP",
+          "message-icon"
+        ],
+        [
+          8,
+          "IMAGE_NAME",
+          "TP",
+          "message-icon"
+        ],
+        [
+          9,
+          "IMAGE_NAME",
+          "TP",
+          "message-icon"
+        ],
+        [
+          10,
+          "IMAGE_NAME",
+          "TP",
+          "message-icon"
+        ]
+      ]
+    },
+    {
+      "key": "draw",
+      "project": "draw.io",
+      "first": {
+        "total": 2,
+        "TP": 0,
+        "FP": 0,
+        "ENV": 1,
+        "UNK": 1,
+        "precision": null,
+        "groups": 0
+      },
+      "serial": {
+        "total": 7,
+        "TP": 0,
+        "FP": 3,
+        "ENV": 1,
+        "UNK": 3,
+        "precision": 0,
+        "groups": 0
+      },
+      "sameIdentity": 2,
+      "sameIdentityAndJudgment": 2,
+      "firstOnly": [],
+      "serialOnly": [
+        [
+          3,
+          "MOBILE_ACTION",
+          "FP",
+          "zoom-dialog"
+        ],
+        [
+          4,
+          "MOBILE_ACTION",
+          "UNK",
+          "default-connection"
+        ],
+        [
+          5,
+          "MOBILE_ACTION",
+          "UNK",
+          "default-waypoints"
+        ],
+        [
+          6,
+          "MOBILE_ACTION",
+          "FP",
+          "draw-menu"
+        ],
+        [
+          7,
+          "MOBILE_ACTION",
+          "FP",
+          "layout-menu"
+        ]
+      ]
+    },
+    {
+      "key": "sve2",
+      "project": "daisyUI",
+      "first": {
+        "total": 14,
+        "TP": 1,
+        "FP": 5,
+        "ENV": 8,
+        "UNK": 0,
+        "precision": 16.67,
+        "groups": 1
+      },
+      "serial": {
+        "total": 14,
+        "TP": 1,
+        "FP": 5,
+        "ENV": 8,
+        "UNK": 0,
+        "precision": 16.67,
+        "groups": 1
+      },
+      "sameIdentity": 9,
+      "sameIdentityAndJudgment": 9,
+      "firstOnly": [
+        [
+          10,
+          "MOBILE_ACTION",
+          "FP",
+          "shuffled-testimonials"
+        ],
+        [
+          11,
+          "MOBILE_ACTION",
+          "FP",
+          "shuffled-testimonials"
+        ],
+        [
+          12,
+          "MOBILE_ACTION",
+          "FP",
+          "shuffled-testimonials"
+        ],
+        [
+          13,
+          "MOBILE_ACTION",
+          "FP",
+          "shuffled-testimonials"
+        ],
+        [
+          14,
+          "MOBILE_ACTION",
+          "FP",
+          "shuffled-testimonials"
+        ]
+      ],
+      "serialOnly": [
+        [
+          10,
+          "MOBILE_ACTION",
+          "FP",
+          "mobile-drawer"
+        ],
+        [
+          11,
+          "MOBILE_ACTION",
+          "FP",
+          "mobile-drawer"
+        ],
+        [
+          12,
+          "MOBILE_ACTION",
+          "FP",
+          "hero-mockup"
+        ],
+        [
+          13,
+          "MOBILE_ACTION",
+          "FP",
+          "hero-mockup"
+        ],
+        [
+          14,
+          "MOBILE_ACTION",
+          "FP",
+          "hero-mockup"
+        ]
+      ]
+    },
+    {
+      "key": "reactgrid",
+      "project": "React Data Grid",
+      "first": {
+        "total": 8,
+        "TP": 6,
+        "FP": 0,
+        "ENV": 1,
+        "UNK": 1,
+        "precision": 100,
+        "groups": 1
+      },
+      "serial": {
+        "total": 12,
+        "TP": 12,
+        "FP": 0,
+        "ENV": 0,
+        "UNK": 0,
+        "precision": 100,
+        "groups": 1
+      },
+      "sameIdentity": 6,
+      "sameIdentityAndJudgment": 6,
+      "firstOnly": [
+        [
+          1,
+          "LOCAL_RESOURCE",
+          "UNK",
+          "local-resource"
+        ],
+        [
+          8,
+          "MOBILE_ACTION",
+          "ENV",
+          "different-page-states"
+        ]
+      ],
+      "serialOnly": [
+        [
+          7,
+          "FIELD_NAME",
+          "TP",
+          "available-checkbox"
+        ],
+        [
+          8,
+          "FIELD_NAME",
+          "TP",
+          "available-checkbox"
+        ],
+        [
+          9,
+          "FIELD_NAME",
+          "TP",
+          "available-checkbox"
+        ],
+        [
+          10,
+          "FIELD_NAME",
+          "TP",
+          "available-checkbox"
+        ],
+        [
+          11,
+          "FIELD_NAME",
+          "TP",
+          "available-checkbox"
+        ],
+        [
+          12,
+          "FIELD_NAME",
+          "TP",
+          "available-checkbox"
+        ]
+      ]
+    },
+    {
+      "key": "folio",
+      "project": "DeveloperFolio",
+      "first": {
+        "total": 23,
+        "TP": 9,
+        "FP": 0,
+        "ENV": 13,
+        "UNK": 1,
+        "precision": 100,
+        "groups": 3
+      },
+      "serial": {
+        "total": 2,
+        "TP": 1,
+        "FP": 0,
+        "ENV": 1,
+        "UNK": 0,
+        "precision": 100,
+        "groups": 1
+      },
+      "sameIdentity": 1,
+      "sameIdentityAndJudgment": 1,
+      "firstOnly": [
+        [
+          2,
+          "BLOCKED_REQUEST",
+          "ENV",
+          "external-block"
+        ],
+        [
+          3,
+          "BLOCKED_REQUEST",
+          "ENV",
+          "external-block"
+        ],
+        [
+          4,
+          "BROKEN_FRAGMENT",
+          "UNK",
+          "fragment-targets"
+        ],
+        [
+          5,
+          "LINK_NAME",
+          "TP",
+          "social-links-name"
+        ],
+        [
+          6,
+          "LINK_NAME",
+          "TP",
+          "social-links-name"
+        ],
+        [
+          7,
+          "LINK_NAME",
+          "TP",
+          "social-links-name"
+        ],
+        [
+          8,
+          "LINK_NAME",
+          "TP",
+          "social-links-name"
+        ],
+        [
+          9,
+          "LINK_NAME",
+          "TP",
+          "social-links-name"
+        ],
+        [
+          10,
+          "LINK_NAME",
+          "TP",
+          "social-links-name"
+        ],
+        [
+          11,
+          "BROKEN_IMAGE",
+          "ENV",
+          "external-emoji"
+        ],
+        [
+          12,
+          "BROKEN_IMAGE",
+          "ENV",
+          "external-emoji"
+        ],
+        [
+          13,
+          "BROKEN_IMAGE",
+          "ENV",
+          "external-emoji"
+        ],
+        [
+          14,
+          "BROKEN_IMAGE",
+          "ENV",
+          "external-emoji"
+        ],
+        [
+          15,
+          "BROKEN_IMAGE",
+          "ENV",
+          "external-emoji"
+        ],
+        [
+          16,
+          "BROKEN_IMAGE",
+          "ENV",
+          "external-emoji"
+        ],
+        [
+          17,
+          "LOW_CONTRAST",
+          "TP",
+          "subtitle-contrast"
+        ],
+        [
+          18,
+          "LOW_CONTRAST",
+          "TP",
+          "subtitle-contrast"
+        ],
+        [
+          19,
+          "MOBILE_ACTION",
+          "ENV",
+          "different-page-states"
+        ],
+        [
+          20,
+          "MOBILE_ACTION",
+          "ENV",
+          "different-page-states"
+        ],
+        [
+          21,
+          "MOBILE_ACTION",
+          "ENV",
+          "different-page-states"
+        ],
+        [
+          22,
+          "MOBILE_ACTION",
+          "ENV",
+          "different-page-states"
+        ],
+        [
+          23,
+          "MOBILE_ACTION",
+          "ENV",
+          "different-page-states"
+        ]
+      ],
+      "serialOnly": [
+        [
+          2,
+          "BLOCKED_REQUEST",
+          "ENV",
+          "external-block"
+        ]
+      ]
+    },
+    {
+      "key": "hex",
+      "project": "Hextris",
+      "first": {
+        "total": 8,
+        "TP": 6,
+        "FP": 0,
+        "ENV": 1,
+        "UNK": 1,
+        "precision": 100,
+        "groups": 5
+      },
+      "serial": {
+        "total": 7,
+        "TP": 6,
+        "FP": 0,
+        "ENV": 1,
+        "UNK": 0,
+        "precision": 100,
+        "groups": 5
+      },
+      "sameIdentity": 7,
+      "sameIdentityAndJudgment": 7,
+      "firstOnly": [
+        [
+          2,
+          "LOCAL_RESOURCE",
+          "UNK",
+          "local-resource"
+        ]
+      ],
+      "serialOnly": []
+    }
+  ]
+}

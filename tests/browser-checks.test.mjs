@@ -140,3 +140,16 @@ test(
     assert.equal(rows.names.status, 'pass')
   }
 )
+test('a visible focus proxy must actually change paint on Tab', { skip }, async () => {
+  const box = '<label><input style="opacity:0" type="checkbox"><span>SECRET</span></label>'
+  const visible = await inspect('<style>input:focus-visible+span{outline:2px solid red}</style>' + box)
+  assert.ok(!visible.codes.includes('INVISIBLE_FOCUS'))
+  assert.ok((await inspect('<style>span{outline:2px solid red}</style>' + box)).codes.includes('INVISIBLE_FOCUS'))
+})
+
+test('retain weak text and numbers beside color glyphs and separators', { skip }, async () => {
+  const { rows } = await inspect('<style>p{color:#ccc;background:white}</style>' +
+    '<p>🚲</p><p>• <a href="#">SECRET</a> •</p><p>🚲 SECRET</p><p>2</p>')
+  assert.equal(rows.contrast.findings.length, 2)
+  assert.ok(rows.contrast.findings.every(x => x.measurement.ratio < 4.5))
+})

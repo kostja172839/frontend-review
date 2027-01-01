@@ -1,3 +1,5 @@
+import { observeFocus } from './browser-witness.mjs'
+
 // Playwright owns the page and its network policy. Never return DOM text,
 // raw attributes, URLs, CSS class names, or input values to the report.
 const roles = [
@@ -174,9 +176,20 @@ function inspectDom(unnamed) {
       el.closest('script,style,noscript,textarea,select,[disabled],[aria-disabled=true],[contenteditable]')
     )
       continue
+    // Color-font glyphs need an image measurement. Keep monochrome symbols,
+    // numbers and mixed labels in scope. Separators between links have no
+    // text of their own and must not hide another text node of this element.
+    const value = node.nodeValue.trim()
+    if (!value.includes('\uFE0E') &&
+        /^(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F|[\u200D\uFE0F\s])+$/u.test(value)) continue
+    if (/^[•·‧⋅|｜]+$/u.test(value) && el.querySelector('a[href]')) continue
     range.selectNodeContents(node)
-    const r = range.getBoundingClientRect(),
-      x = r.x + r.width / 2,
+    // A wrapped text range's bounding box can include unrelated backgrounds.
+    const r = Array.from(range.getClientRects()).find(box =>
+      box.width && box.height && box.x + box.width / 2 >= 0 && box.x + box.width / 2 < w &&
+      box.y + box.height / 2 >= 0 && box.y + box.height / 2 < root.clientHeight)
+    if (!r) continue
+    const x = r.x + r.width / 2,
       y = r.y + r.height / 2
     if (
       !r.width ||
@@ -350,7 +363,9 @@ function result(id, group) {
         : selector
           ? 'Найдите указанный элемент в инспекторе браузера при той же ширине окна.'
           : undefined
-    return { code, message, level, fix, ...(selector ? { selector } : {}), ...(steps ? { steps } : {}) }
+    const measurement = code === 'LOW_CONTRAST' ? { ratio: n, minimum: threshold } :
+      code === 'HORIZONTAL_SCROLL' ? { overflowPx: n } : step ? { tab: step } : undefined
+    return { code, message, level, fix, ...(measurement ? { measurement } : {}), ...(selector ? { selector } : {}), ...(steps ? { steps } : {}) }
   })
   const status = findings.some((f) => f.level === 'error')
     ? 'fail'
@@ -376,7 +391,8 @@ function result(id, group) {
         '. Замечаний — ' +
         group.count +
         (group.count > findings.length ? '. Показаны первые ' + findings.length + '.' : '.')
-  return { id, title: titles[id], status, findings, summary }
+  return { id, title: titles[id], status, findings, summary,
+    ...(group.indirect ? { details: { indirectFocus: group.indirect } } : {}) }
 }
 
 export async function inspectPage(page, { width, route } = {}) {
@@ -389,9 +405,19 @@ export async function inspectPage(page, { width, route } = {}) {
   const keyboard = groups.keyboard
   let reached = false
   for (let step = 1; step <= tabCount; step++) {
+    const witness = await page.evaluateHandle(observeFocus)
     await page.keyboard.press('Tab')
     await page.waitForTimeout(60)
-    const code = await page.evaluate(inspectFocus)
+    let code = await page.evaluate(inspectFocus)
+    if (code === 'INVISIBLE_FOCUS') {
+      await page.waitForTimeout(95)
+      code = await page.evaluate(inspectFocus)
+      if (code === 'INVISIBLE_FOCUS' && await witness.evaluate(check => check()).catch(() => false)) {
+        code = 'visible'
+        keyboard.indirect = (keyboard.indirect || 0) + 1
+      }
+    }
+    await witness.dispose().catch(() => {})
     keyboard.tested++
     if (code) reached = true
     if (code && code !== 'visible' && !keyboard.issues.some((f) => f.code === code)) {

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "flows": [{
+    "id": "preview-draft",
+    "core": true,
+    "supportedDevices": ["phone-a"],
+    "ready": "#draft",
+    "outcome": "#result",
+    "desktop": [{"click": "#preview"}],
+    "alternatives": [[{"click": "#menu"}, {"click": "#alternate"}]]
+  }]
+}

@@ -10,6 +10,8 @@ Check whether people can still complete a task after a frontend change. Run the 
 
 For this [replay of PHLASK #747](examples/phlask-747/README.md), we ran local components with stubbed services. We supplied the Search step in a [test plan](examples/phlask-747/flows.json). Each set of four included two mouse runs and two with touch emulation.
 
+[Read the case study on DEV](https://dev.to/__0479ba/my-mobile-menu-test-passed-until-i-opened-search-first-26dj) to see why checking that the menu opened would have missed the bug and why the finding stayed advisory.
+
 ## Install the skill in a project
 
 For Codex, review the [skill](skills/frontend-review/SKILL.md) and its [listing on skills.sh](https://www.skills.sh/kostja172839/frontend-review/frontend-review). Run this command from a trusted project with Node.js 22.20+ and npm. Choose project scope if prompted.

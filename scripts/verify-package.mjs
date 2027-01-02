@@ -37,7 +37,9 @@ function smoke() {
   try {
     mkdirSync(app)
     writeFileSync(join(app, 'Product.jsx'), 'export const Product = () => <img src="photo.png" />')
-    const [pack] = JSON.parse(run(root, [npm, 'pack', '--json', '--pack-destination', work]))
+    const packed = JSON.parse(run(root, [npm, 'pack', '--json', '--pack-destination', work]))
+    // npm 12 keys the result by package name. Earlier versions return an array.
+    const pack = Array.isArray(packed) ? packed[0] : packed[pkg.name]
     assert.equal(pack.name, pkg.name)
     assert.equal(pack.version, pkg.version)
     const files = pack.files.map(({ path }) => path.replaceAll('\\', '/'))

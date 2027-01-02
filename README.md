@@ -9,12 +9,22 @@ Check whether people can still complete a task after a frontend change. Run the 
 From your project directory, use Node.js 20+ and npm to run the [prebuilt package](https://kostja172839.github.io/frontend-review/0.8.1.tgz).
 
 ```sh
-npx https://kostja172839.github.io/frontend-review/0.8.1.tgz
+npx --allow-remote=root https://kostja172839.github.io/frontend-review/0.8.1.tgz
 ```
 
 By default this checks source in the current Git diff, or a snapshot if no history is available. It prints findings without running project scripts or installing a skill. Add `--all` for a full snapshot, `--out review.html` to save a report or `--json` for automation. Use `--auto` only with trusted code. Browser checks need [Playwright and Chromium](docs/quickstart.md#prepare-a-browser).
 
 To try the offline example instead, append `demo --lang en`. Its three intentional failures produce exit code 1. See the [package checksum](https://kostja172839.github.io/frontend-review/0.8.1.tgz.sha256).
+
+For repeated use, save the same package as a dev dependency in a trusted project.
+
+```sh
+npm install --save-dev --allow-remote=root https://kostja172839.github.io/frontend-review/0.8.1.tgz
+npx frontend-review
+npx frontend-review install --agent codex --write
+```
+
+The last line is optional. [npm 12 requires an explicit opt-in for remote archives](https://docs.npmjs.com/cli/v12/using-npm/config/#allow-remote). The flag applies only to that command. When reinstalling from a lockfile that references the URL, use `npm ci --allow-remote=root`. Follow your team's policy for remote packages.
 
 **The menu test passed on the broken build.** Opening **Menu → About** worked every time. Opening **Search** first changed the result. At 390 px, About opened in **0 of 4 attempts before the fix** and **4 of 4 after**.
 
@@ -31,8 +41,8 @@ For this [replay of PHLASK #747](examples/phlask-747/README.md), we ran local co
 Preview the files first. The second command writes the skill into `.agents/skills/frontend-review` in the current project. Both commands use the same package as the CLI. Replace `codex` with `claude`, `cursor`, `copilot` or `generic` as needed.
 
 ```sh
-npx https://kostja172839.github.io/frontend-review/0.8.1.tgz install --agent codex
-npx https://kostja172839.github.io/frontend-review/0.8.1.tgz install --agent codex --write
+npx --allow-remote=root https://kostja172839.github.io/frontend-review/0.8.1.tgz install --agent codex
+npx --allow-remote=root https://kostja172839.github.io/frontend-review/0.8.1.tgz install --agent codex --write
 ```
 
 The installer skips identical files and stops on conflicts. If you already have a different version, review your changes and move the old skill outside the skill directory before reinstalling.

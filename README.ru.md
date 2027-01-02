@@ -6,10 +6,10 @@
 
 ## Запуск через npx
 
-Откройте папку проекта и запустите [готовый пакет](https://kostja172839.github.io/frontend-review/0.8.1.tgz). Нужны Node.js 20+ и npm.
+Откройте папку проекта и запустите [пакет из npm](https://www.npmjs.com/package/frontend-review/v/0.8.1). Нужны Node.js 20+ и npm.
 
 ```sh
-npx --allow-remote=root https://kostja172839.github.io/frontend-review/0.8.1.tgz --lang ru
+npx frontend-review --lang ru
 ```
 
 По умолчанию команда проверяет изменения в Git, а при отсутствии истории читает текущие исходники. Результат появится в терминале. Скрипты приложения не запускаются, скилл в папку проекта не копируется. Флаг `--all` проверяет весь снимок, `--out review.html` сохраняет отчёт, `--json` выдаёт результат для автоматизации. Используйте `--auto` только с доверенным кодом. Для проверок в браузере нужны [Playwright и Chromium](docs/quickstart.md#prepare-a-browser).
@@ -19,12 +19,12 @@ npx --allow-remote=root https://kostja172839.github.io/frontend-review/0.8.1.tgz
 Для регулярных запусков добавьте пакет в зависимости для разработки в доверенном проекте.
 
 ```sh
-npm install --save-dev --allow-remote=root https://kostja172839.github.io/frontend-review/0.8.1.tgz
+npm install --save-dev --save-exact frontend-review@0.8.1
 npx frontend-review --lang ru
 npx frontend-review install --agent codex --write
 ```
 
-Последняя команда нужна только для установки скилла. [npm 12 требует явно разрешить загрузку архива по ссылке](https://docs.npmjs.com/cli/v12/using-npm/config/#allow-remote). Флаг действует только для указанной команды. Если ссылка сохранена в файле фиксации версий, при чистой установке используйте `npm ci --allow-remote=root`. Учитывайте правила команды для внешних пакетов.
+Последняя команда устанавливает скилл для Codex. Для запуска CLI она не требуется. [Архив 0.8.1 на GitHub Pages](https://kostja172839.github.io/frontend-review/0.8.1.tgz) содержит ту же сборку.
 
 **Тест меню проходил даже с багом.** Путь **Меню → О проекте** работал каждый раз. Когда мы сначала открыли поиск, он перекрыл пункт меню. На ширине 390 px до исправления раздел **не открылся ни разу из четырёх**, после — **все четыре раза**.
 
@@ -41,8 +41,8 @@ npx frontend-review install --agent codex --write
 Первая команда покажет план, вторая скопирует скилл в `.agents/skills/frontend-review` текущего проекта. Для другого агента замените `codex` на `claude`, `cursor`, `copilot` или `generic`.
 
 ```sh
-npx --allow-remote=root https://kostja172839.github.io/frontend-review/0.8.1.tgz install --agent codex
-npx --allow-remote=root https://kostja172839.github.io/frontend-review/0.8.1.tgz install --agent codex --write
+npx frontend-review@0.8.1 install --agent codex
+npx frontend-review@0.8.1 install --agent codex --write
 ```
 
 Установщик пропускает идентичные файлы и останавливается при конфликте. Если у вас уже есть другая версия, проверьте свои изменения и перенесите старую копию за пределы папки скиллов перед установкой.

@@ -55,18 +55,32 @@ export function install({ repo, write = false, skillOnly = false }) {
     }
   return pending.map((p) => p.rel)
 }
-if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {
+export function setupCli(args, defaultRepo) {
   try {
-    const { values: v } = parseArgs({
-      options: { repo: { type: 'string' }, write: { type: 'boolean' }, 'skill-only': { type: 'boolean' } },
+    const { values: v, tokens } = parseArgs({
+      args,
+      tokens: true,
+      options: {
+        repo: { type: 'string' }, write: { type: 'boolean' }, 'skill-only': { type: 'boolean' },
+        help: { type: 'boolean', short: 'h' },
+      },
     })
-    const list = install({ repo: v.repo, write: v.write, skillOnly: v['skill-only'] })
+    if (tokens.length !== Object.keys(v).length) throw Error('Duplicate or unexpected option.')
+    if (v.help) {
+      console.log('frontend-review setup-ci [--repo DIR] [--skill-only] [--write]\nPreview the skill and GitHub Actions files. Review them before using --write.')
+      return 0
+    }
+    const list = install({ repo: v.repo ?? defaultRepo, write: v.write, skillOnly: v['skill-only'] })
     console.log(
       ...list.map((s) => s + '\n'),
       v.write ? 'Создано файлов — ' + list.length : 'План, без записи. Для установки добавьте --write.'
     )
+    return 0
   } catch (err) {
     console.error(err.message)
-    process.exitCode = 2
+    return 2
   }
 }
+
+if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url)
+  process.exitCode = setupCli(process.argv.slice(2))

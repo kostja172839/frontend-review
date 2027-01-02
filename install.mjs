@@ -82,9 +82,10 @@ export function install({ repo, agent, write = false }) {
   return pending.map(({ dirs, name }) => [...dirs, name].join('/'))
 }
 
-if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {
+export function installCli(args, defaults = {}) {
   try {
     const { values, tokens } = parseArgs({
+      args,
       options: {
         repo: { type: 'string' },
         agent: { type: 'string' },
@@ -94,17 +95,25 @@ if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === imp
       tokens: true,
     })
     if (tokens.length !== Object.keys(values).length) throw Error(usage)
-    if (values.help) console.log(usage)
+    if (values.help) console.log(defaults.agent
+      ? 'frontend-review install [--agent codex|claude|cursor|copilot|generic] [--repo DIR] [--write]\n' +
+        'Preview only by default. The default destination is the current project, using Codex.'
+      : usage)
     else {
-      const list = install(values)
+      const options = { ...defaults, ...values }
+      const list = install(options)
       for (const path of list) console.log(path)
-      const target = locations[values.agent] + '/skills/frontend-review'
+      const target = locations[options.agent] + '/skills/frontend-review'
       if (!list.length) console.log('Already installed at ' + target)
       else if (values.write) console.log('Created ' + list.length + ' files in ' + target)
       else console.log('Dry run. Add --write to create ' + list.length + ' files in ' + target)
     }
+    return 0
   } catch (error) {
     console.error(error.message)
-    process.exitCode = 2
+    return 2
   }
 }
+
+if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url)
+  process.exitCode = installCli(process.argv.slice(2))

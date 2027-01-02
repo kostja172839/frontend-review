@@ -2,7 +2,19 @@
 
 После правки интерфейса пользователь по-прежнему может выполнить свою задачу? Frontend Review изучает изменения в Git и проверяет локальную сборку в Chromium через Playwright. Его можно запустить из чата с агентом или из командной строки.
 
-[Установка в проект](#установка-в-проект) · [Проверить один экран](docs/try-on-your-ui.md) · [Сравнение на 30 проектах](benchmark/0.8.0/README.md) · [v0.8.0](https://github.com/kostja172839/frontend-review/releases/tag/v0.8.0) · [English](README.md)
+[Установка в проект](#установка-в-проект) · [Проверить один экран](docs/try-on-your-ui.md) · [Сравнение на 30 проектах](benchmark/0.8.0/README.md) · [Исходники v0.8.1](https://github.com/kostja172839/frontend-review/tree/v0.8.1) · [English](README.md)
+
+## Запуск через npx
+
+Откройте папку проекта и запустите [готовый пакет](https://kostja172839.github.io/frontend-review/0.8.1.tgz). Нужны Node.js 20+ и npm.
+
+```sh
+npx https://kostja172839.github.io/frontend-review/0.8.1.tgz --lang ru
+```
+
+По умолчанию команда проверяет изменения в Git, а при отсутствии истории читает текущие исходники. Результат появится в терминале. Скрипты приложения не запускаются, скилл в папку проекта не копируется. Флаг `--all` проверяет весь снимок, `--out review.html` сохраняет отчёт, `--json` выдаёт результат для автоматизации. Используйте `--auto` только с доверенным кодом. Для проверок в браузере нужны [Playwright и Chromium](docs/quickstart.md#prepare-a-browser).
+
+Для пробы на учебном примере поставьте `demo` перед `--lang ru`. Команда найдёт три специально внесённые ошибки и завершится с кодом 1. [Контрольная сумма пакета](https://kostja172839.github.io/frontend-review/0.8.1.tgz.sha256).
 
 **Тест меню проходил даже с багом.** Путь **Меню → О проекте** работал каждый раз. Когда мы сначала открыли поиск, он перекрыл пункт меню. На ширине 390 px до исправления раздел **не открылся ни разу из четырёх**, после — **все четыре раза**.
 
@@ -16,7 +28,16 @@
 
 ## Установка в проект
 
-Для установки в Codex понадобятся Node.js 22.20+ и npm. Изучите [содержимое скилла](skills/frontend-review/SKILL.md) и [карточку на skills.sh](https://www.skills.sh/kostja172839/frontend-review/frontend-review). Выполните команду из корня доверенного проекта. Если появится выбор, установите скилл только в этот проект.
+Первая команда покажет план, вторая скопирует скилл в `.agents/skills/frontend-review` текущего проекта. Для другого агента замените `codex` на `claude`, `cursor`, `copilot` или `generic`.
+
+```sh
+npx https://kostja172839.github.io/frontend-review/0.8.1.tgz install --agent codex
+npx https://kostja172839.github.io/frontend-review/0.8.1.tgz install --agent codex --write
+```
+
+Установщик пропускает идентичные файлы и останавливается при конфликте. Если у вас уже есть другая версия, проверьте свои изменения и перенесите старую копию за пределы папки скиллов перед установкой.
+
+Можно также установить скилл через skills.sh с Node.js 22.20+ и npm. Изучите [содержимое скилла](skills/frontend-review/SKILL.md) и [карточку на skills.sh](https://www.skills.sh/kostja172839/frontend-review/frontend-review). Выполните команду из корня доверенного проекта. Если появится выбор, установите скилл только в этот проект.
 
 ```sh
 npx skills@1.13.1 add kostja172839/frontend-review --skill frontend-review -a codex
@@ -37,7 +58,7 @@ npx skills@1.13.1 add kostja172839/frontend-review --skill frontend-review -a co
 Нужны Git и Node.js 20+. После клонирования демо работает без сети и установки пакетов.
 
 ```sh
-git clone --depth 1 --branch v0.8.0 https://github.com/kostja172839/frontend-review.git
+git clone --depth 1 --branch v0.8.1 https://github.com/kostja172839/frontend-review.git
 cd frontend-review
 node demo.mjs --lang ru --out ../demo.html
 ```
@@ -151,6 +172,8 @@ node frontend-review.mjs --repo ../app --auto --check browser --head-dist ../bui
 Проверили свой экран? [Расскажите о результате](https://github.com/kostja172839/frontend-review/issues/new?template=field-report.md). Какое действие вы проверили, совпал ли сигнал с ручной проверкой и повлиял ли он на ваше решение? Пропуск и ложная тревога тоже полезны. Оставьте внутренние ссылки, снимки и отчёты у себя.
 
 ## Внедрение и разработка
+
+- Из папки с исходниками запустите `npm run test:package`. Команда соберёт архив и без сети проверит состав пакета, запуск через npx, демо, установку скилла и предпросмотр CI с пустым кешем npm.
 
 - [Настройка GitHub Actions и комментария в PR](docs/github.md) · [шаблон](ci/frontend-review.yml). Команда `node setup-ci.mjs --repo ../app` показывает план. Флаг `--write` копирует файлы локально без отправки в GitHub. Файлы с отличающимся содержимым блокируют запись.
 - [Архитектура](docs/architecture.md) · [проверки страницы](docs/browser.md) · [сценарии агента](skills/frontend-review/references/scenarios.md) · [подготовка среды](skills/frontend-review/references/runtime.md).

@@ -1,6 +1,13 @@
 # Run Frontend Review in a coding agent
 
-Use Node.js 20 or newer. From the Frontend Review checkout, point the installer at an existing project. Quote paths containing spaces. The first command previews missing files. Run the second after checking the destination.
+Use Node.js 20 or newer. To install from the prebuilt package, run these from your project. The first command previews missing files. Run the second after checking the destination.
+
+```sh
+npx https://kostja172839.github.io/frontend-review/0.8.1.tgz install --agent codex
+npx https://kostja172839.github.io/frontend-review/0.8.1.tgz install --agent codex --write
+```
+
+If you already cloned Frontend Review, point its installer at an existing project instead. Quote paths containing spaces.
 
 ```sh
 node install.mjs --repo "../app" --agent codex

@@ -1,13 +1,39 @@
 {
   "name": "frontend-review",
-  "version": "0.8.0",
-  "description": "Agent and CLI review of customer journeys, frontend changes and release risks",
+  "version": "0.8.1",
+  "description": "Review frontend changes from a Git diff and test mobile user flows with Playwright. Includes a CLI and a portable agent skill.",
   "type": "module",
-  "private": true,
   "license": "MIT",
   "author": "Konstantin Arkhipov",
-  "repository": "github:kostja172839/frontend-review",
-  "bin": { "frontend-review": "./frontend-review.mjs" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kostja172839/frontend-review.git"
+  },
+  "homepage": "https://kostja172839.github.io/frontend-review/",
+  "bugs": { "url": "https://github.com/kostja172839/frontend-review/issues" },
+  "keywords": ["frontend", "code-review", "playwright", "accessibility", "mobile", "cli", "agent-skills", "codex"],
+  "bin": { "frontend-review": "frontend-review.mjs" },
+  "files": [
+    "frontend-review.mjs",
+    "demo.mjs",
+    "install.mjs",
+    "setup-ci.mjs",
+    "skills/frontend-review/",
+    "ci/",
+    "examples/broken/",
+    "examples/rollout.mjs",
+    "examples/split-studio/race.mjs",
+    "examples/split-studio/rollout.mjs",
+    "THIRD_PARTY_NOTICES.md",
+    "README.ru.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test" }
+  "scripts": {
+    "test": "node --test --test-concurrency=2",
+    "test:package": "node scripts/verify-package.mjs"
+  }
 }

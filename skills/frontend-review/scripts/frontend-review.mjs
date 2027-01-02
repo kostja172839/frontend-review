@@ -206,7 +206,7 @@ function format(r) {
   return lines.map(clean).join('\n')
 }
 
-export async function cli(args, preset) {
+export async function cli(args, preset, { sourceByDefault = false } = {}) {
   try {
     const schema = preset ? { ...options, [preset.flag]: { type: 'boolean' } } : options
     const { values: v } = parseArgs({ args, options: schema, strict: true })
@@ -228,6 +228,14 @@ export async function cli(args, preset) {
     if (v.version) {
       console.log(version)
       return 0
+    }
+    // Output and target flags alone should still run the same source review as bare npx.
+    // Explicit modes (including the legacy strict gate) retain their original selection.
+    const simple = ['repo', 'all', 'base', 'json', 'out', 'force', 'lang']
+    if (sourceByDefault && Object.keys(v).every(key => simple.includes(key))) {
+      v.extended = true
+      v.check = 'source'
+      v.lang ??= 'en'
     }
     const opts = configure(v, preset && v[preset.flag] ? preset : null)
     const result = await review(opts)

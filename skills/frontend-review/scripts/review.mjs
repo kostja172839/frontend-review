@@ -15,7 +15,7 @@ import { reviewSource } from './source.mjs'
 import { autoRollout } from './auto-rollout.mjs'
 import { discover, qualityChecks } from './quality.mjs'
 import { reviewBrowser } from './browser.mjs'
-export const version = '0.8.0'
+export const version = '0.8.1'
 const titles = {
   bundle: 'Стартовая загрузка и отложенные маршруты',
   race: 'Порядок ответов',

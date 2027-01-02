@@ -2,7 +2,19 @@
 
 Check whether people can still complete a task after a frontend change. Run the skill in your coding agent or use the Node.js CLI. It reads a Git diff and can exercise a trusted local build in Chromium with Playwright.
 
-[Install the skill](#install-the-skill-in-a-project) · [Try one screen](docs/try-on-your-ui.md) · [30-project comparison](benchmark/0.8.0/README.md) · [v0.8.0](https://github.com/kostja172839/frontend-review/releases/tag/v0.8.0) · [Русский](README.ru.md)
+[Install the skill](#install-the-skill-in-a-project) · [Try one screen](docs/try-on-your-ui.md) · [30-project comparison](benchmark/0.8.0/README.md) · [v0.8.1 source](https://github.com/kostja172839/frontend-review/tree/v0.8.1) · [Русский](README.ru.md)
+
+## Run with npx
+
+From your project directory, use Node.js 20+ and npm to run the [prebuilt package](https://kostja172839.github.io/frontend-review/0.8.1.tgz).
+
+```sh
+npx https://kostja172839.github.io/frontend-review/0.8.1.tgz
+```
+
+By default this checks source in the current Git diff, or a snapshot if no history is available. It prints findings without running project scripts or installing a skill. Add `--all` for a full snapshot, `--out review.html` to save a report or `--json` for automation. Use `--auto` only with trusted code. Browser checks need [Playwright and Chromium](docs/quickstart.md#prepare-a-browser).
+
+To try the offline example instead, append `demo --lang en`. Its three intentional failures produce exit code 1. See the [package checksum](https://kostja172839.github.io/frontend-review/0.8.1.tgz.sha256).
 
 **The menu test passed on the broken build.** Opening **Menu → About** worked every time. Opening **Search** first changed the result. At 390 px, About opened in **0 of 4 attempts before the fix** and **4 of 4 after**.
 
@@ -16,7 +28,16 @@ For this [replay of PHLASK #747](examples/phlask-747/README.md), we ran local co
 
 ## Install the skill in a project
 
-For Codex, review the [skill](skills/frontend-review/SKILL.md) and its [listing on skills.sh](https://www.skills.sh/kostja172839/frontend-review/frontend-review). Run this command from a trusted project with Node.js 22.20+ and npm. Choose project scope if prompted.
+Preview the files first. The second command writes the skill into `.agents/skills/frontend-review` in the current project. Both commands use the same package as the CLI. Replace `codex` with `claude`, `cursor`, `copilot` or `generic` as needed.
+
+```sh
+npx https://kostja172839.github.io/frontend-review/0.8.1.tgz install --agent codex
+npx https://kostja172839.github.io/frontend-review/0.8.1.tgz install --agent codex --write
+```
+
+The installer skips identical files and stops on conflicts. If you already have a different version, review your changes and move the old skill outside the skill directory before reinstalling.
+
+Alternatively, review the [skill](skills/frontend-review/SKILL.md) and its [listing on skills.sh](https://www.skills.sh/kostja172839/frontend-review/frontend-review). Run the following in a trusted project with Node.js 22.20+ and npm. Choose project scope if prompted.
 
 ```sh
 npx skills@1.13.1 add kostja172839/frontend-review --skill frontend-review -a codex
@@ -37,7 +58,7 @@ The [skills CLI](https://github.com/vercel-labs/skills) installs from the reposi
 With Git and Node.js 20+, try the CLI without an agent, an app or a package install.
 
 ```sh
-git clone --depth 1 --branch v0.8.0 https://github.com/kostja172839/frontend-review.git
+git clone --depth 1 --branch v0.8.1 https://github.com/kostja172839/frontend-review.git
 cd frontend-review
 node demo.mjs --lang en --out ../demo.html
 ```
@@ -139,6 +160,8 @@ The [0.6.0 rerun](benchmark/0.6.0/README.md) on the same snapshots retained all 
 Version 0.5.0 produced 98 signals across ten public entry screens. Rechecks confirmed 54 signals pointing to 30 distinct defects, including 28 accessibility issues and two layout defects. There were 16 false alarms, 20 environment effects and eight unresolved signals. Recount them with `node benchmark/count.mjs`. The [protocol, pinned revisions and limitations](benchmark/README.md) explain why this does not establish recall, application-wide coverage or the accuracy of this release.
 
 ## Development and CI
+
+Run `npm run test:package` from the source checkout to pack the CLI and exercise it with an empty npm cache in offline mode. It checks the archive contents, a source finding, the demo, skill installation and the CI preview.
 
 Run `node --test --test-concurrency=2`. Browser tests may skip without Playwright and Chromium. A helpful bug report includes the tool version, command, expected behavior, actual status and a small public reproduction. Remove tokens, personal data and internal URLs.
 

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Explore 24 recorded Playwright attempts. See why a mobile menu test passed until Search was open, then try Frontend Review on your own local build.">
+  <meta property="og:title" content="The menu test passed on a broken build">
+  <meta property="og:description" content="Change the starting state and viewport. Compare all 24 attempts with Frontend Review, an open-source CLI and agent skill.">
+  <meta property="og:image" content="https://kostja172839.github.io/frontend-review/preview.png">
+  <meta property="og:image:alt" content="Search covers About on the old mobile menu. On the fixed menu, About is visible.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kostja172839.github.io/frontend-review/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://kostja172839.github.io/frontend-review/">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <title>Why a mobile menu test passed on a broken build · Frontend Review</title>
+  <script defer src="data.js"></script>
+  <script defer src="replay.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="mark.svg" alt="" width="34" height="34">Frontend Review</div>
+    <nav aria-label="Project">
+      <a href="https://github.com/kostja172839/frontend-review">GitHub <span aria-hidden="true">↗</span></a>
+      <a href="#try" class="button">Try it locally <span aria-hidden="true">↓</span></a>
+    </nav>
+  </header>
+  <main>
+    <p class="eyebrow"><span class="bar"></span>Recorded test &nbsp;/&nbsp; PHLASK #747 &nbsp;/&nbsp; v0.8.0</p>
+    <h1>The menu test passed on a broken build.</h1>
+    <p class="lead">I opened the menu and selected About. All six attempts passed. Then I tried the same steps with Search already open.</p>
+
+    <section class="lab" aria-label="Compare the recorded attempts">
+      <div class="controls">
+        <fieldset>
+          <legend>Starting state</legend>
+          <div class="options">
+            <label><input type="radio" name="flow" value="fresh"><span>Fresh page</span></label>
+            <label><input type="radio" name="flow" value="search" checked><span>Search open</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Browser width</legend>
+          <div class="options">
+            <label><input type="radio" name="width" value="390" checked><span>390 px</span></label>
+            <label><input type="radio" name="width" value="1366"><span>1366 px</span></label>
+          </div>
+        </fieldset>
+        <div class="path">
+          <span class="micro">Steps</span>
+          <strong id="steps">Search → Menu → About</strong>
+        </div>
+      </div>
+      <noscript><p>The figures below show Search open at 390 px. To compare all four cases without JavaScript, see the <a href="https://github.com/kostja172839/frontend-review/tree/v0.8.0/examples/phlask-747">results table</a>.</p></noscript>
+      <div class="comparison">
+        <figure>
+          <figcaption>
+            <div><h2>Before the fix</h2><code>573c1aa</code></div>
+            <span class="score fail"><b id="before">0 / 4</b> opened About</span>
+          </figcaption>
+          <div class="frame">
+            <img id="before-img" src="before-search-390.png" width="390" height="272" alt="The search field covers About in the menu before the fix.">
+            <span class="marker fail" aria-hidden="true"></span>
+          </div>
+          <div class="target"><span class="dot fail" aria-hidden="true"></span>At the center of About <b id="before-hit">Search</b></div>
+        </figure>
+        <figure>
+          <figcaption>
+            <div><h2>After the fix</h2><code>9786bab</code></div>
+            <span class="score"><b id="after">4 / 4</b> opened About</span>
+          </figcaption>
+          <div class="frame">
+            <img id="after-img" src="after-search-390.png" width="390" height="272" alt="The About item is visible after the fix.">
+            <span class="marker" aria-hidden="true"></span>
+          </div>
+          <div class="target"><span class="dot" aria-hidden="true"></span>At the center of About <b id="after-hit">About</b></div>
+        </figure>
+      </div>
+      <div class="summary">
+        <div role="status" aria-atomic="true">
+          <strong id="finding">Step 3 failed. The search field covered About.</strong>
+          <p id="method">Each build had two mouse attempts and two with touch emulation.</p>
+          <span class="sr" id="announcement"></span>
+        </div>
+        <button id="points" type="button" aria-pressed="true"><span aria-hidden="true">⊙</span> Hit markers</button>
+      </div>
+    </section>
+    <details>
+      <summary>What did Frontend Review actually check?</summary>
+      <div>
+        <p>I supplied <a href="https://github.com/kostja172839/frontend-review/blob/v0.8.0/examples/phlask-747/flows.json">both paths</a>. Frontend Review ran each path on two local builds and checked that a new About panel appeared. The automatic scan did not discover the extra step.</p>
+        <p>These are <a href="https://github.com/kostja172839/frontend-review/blob/v0.8.0/examples/phlask-747/recorded.json">24 saved attempts</a> on components from a <a href="https://github.com/phlask/phlask-map/pull/747">historical fix</a>. Map services and destination content were stubbed. A separate Playwright check captured the top-left 390 × 272 px of each viewport and identified the element at the center of About. Markers show those mouse hit tests.</p>
+        <p>The numbers cover just this task. Both full reviews also flagged unnamed buttons. No physical device or live service was tested. I ran the experiment locally as the author of Frontend Review.</p>
+        <a href="https://github.com/kostja172839/frontend-review/tree/v0.8.0/examples/phlask-747">Reproduce both builds ↗</a>
+      </div>
+    </details>
+    <section id="try">
+      <div>
+        <p class="eyebrow"><span class="bar"></span>Try it on your own screen</p>
+        <h2>What might a user leave open?</h2>
+        <p>Pick one action in your next pull request. Try it from a fresh page, then repeat it with a panel open. Check the result of the action both times.</p>
+        <p>Frontend Review is an open-source CLI and coding agent skill. Use a trusted local build with disposable data and no live services or credentials.</p>
+        <a class="button" href="https://github.com/kostja172839/frontend-review/blob/v0.8.0/docs/try-on-your-ui.md">Run the CLI on one screen ↗</a>
+      </div>
+      <div class="prompt">
+        <div class="prompt-head"><a href="https://github.com/kostja172839/frontend-review#install-the-skill-in-a-project">Install the agent skill ↗</a>
+        <button type="button" id="copy">Copy prompt</button></div>
+        <p id="prompt">$frontend-review On a trusted local preview at 390 px, test whether About opens from the menu. Start from a fresh page, then repeat with Search already open. Verify the About panel appears. Report the first failed step and anything you could not verify. Keep the report local.</p>
+        <p class="hint" id="copy-status" role="status">Replace About and Search with controls from your app.</p>
+      </div>
+    </section>
+    <div class="feedback"><h2>Did the check change your review?</h2>
+      <p>A missed bug or a false alarm is useful too. Describe one action, what you saw and what you decided. Leave out private URLs, screenshots and code.</p>
+      <a href="https://github.com/kostja172839/frontend-review/issues/new?template=field-report.md">Share a result publicly on GitHub ↗</a>
+    </div>
+  </main>
+  <footer>
+    <span>Konstantin Arkhipov · Frontend Review 0.8.0</span>
+    <a href="https://dev.to/__0479ba/my-mobile-menu-test-passed-until-i-opened-search-first-26dj">Read the case study on DEV ↗</a>
+  </footer>
+</body>
+</html>

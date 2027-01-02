@@ -6,7 +6,9 @@ Check whether people can still complete a task after a frontend change. Run the 
 
 **The menu test passed on the broken build.** Opening **Menu → About** worked every time. Opening **Search** first changed the result. At 390 px, About opened in **0 of 4 attempts before the fix** and **4 of 4 after**.
 
-![On the left, the search field covers About. On the right, the fixed menu shows About and Join the Team.](examples/phlask-747/illustration/PHLASK-747-comparison.png)
+**[Explore the 24 recorded attempts](https://kostja172839.github.io/frontend-review/)** in your browser. Switch between a fresh page and an open search field, then try the same path at 1366 px. No install required.
+
+[![Explore the recorded attempts. On the left, the search field covers About. On the right, the fixed menu shows About and Join the Team.](examples/phlask-747/illustration/PHLASK-747-comparison.png)](https://kostja172839.github.io/frontend-review/)
 
 For this [replay of PHLASK #747](examples/phlask-747/README.md), we ran local components with stubbed services. We supplied the Search step in a [test plan](examples/phlask-747/flows.json). Each set of four included two mouse runs and two with touch emulation.
 

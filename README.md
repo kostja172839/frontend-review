@@ -1,36 +1,60 @@
 # Frontend Review
 
-**0.8.0** · [Try one screen without changing your project](docs/try-on-your-ui.md) · [30-project comparison](benchmark/0.8.0/README.md) · [Russian guide](README.ru.md)
+Check whether people can still complete a task after a frontend change. Run the skill in your coding agent or use the Node.js CLI. It reads a Git diff and can exercise a trusted local build in Chromium with Playwright.
 
-The mobile toolbar hides Preview. Can a reader still open the draft? The automatic review records the menu path and checks whether the target receives a hit in fresh narrow and touch-emulated sessions. With a short [JSON plan](examples/mobile-flows.json) the reviewer can also activate the controls and check whether the preview actually appears.
+[Install the skill](#install-the-skill-in-a-project) · [Try one screen](docs/try-on-your-ui.md) · [30-project comparison](benchmark/0.8.0/README.md) · [v0.8.0](https://github.com/kostja172839/frontend-review/releases/tag/v0.8.0) · [Русский](README.ru.md)
 
-The [mobile task guide](skills/frontend-review/references/mobile-flows.md) explains what the checker can verify and what a team needs to confirm on a real device. The [previous 0.7.0 comparison](benchmark/0.7.0/README.md) is archived separately.
+**The menu test passed on the broken build.** Opening **Menu → About** worked every time. Opening **Search** first changed the result. At 390 px, About opened in **0 of 4 attempts before the fix** and **4 of 4 after**.
 
-**A regression you can reproduce.** On two [local snapshots of a map toolbar](examples/phlask-747/README.md), **Menu → About** passed every time. Opening **Search** first exposed the old bug on all four narrow attempts. With the patch, all four passed. The example includes the JSON plan, a local build script and individual outcomes.
+![On the left, the search field covers About. On the right, the fixed menu shows About and Join the Team.](examples/phlask-747/illustration/PHLASK-747-comparison.png)
 
-An agent skill and a Node.js CLI for reviewing frontend changes. It reads a Git diff and, when you give it a trusted build, opens the app in Chromium. A report tells you how to reproduce a problem, which element or source file to inspect, and what the checks skipped.
-
-[Русская инструкция](README.ru.md) · [Try a broken page](docs/quickstart.md) · [Agent setup](docs/agents.md) · [Results on ten projects](benchmark/README.md)
-
-Search disappeared from the toolbar at 390 px. Could a user still add a shape? Frontend Review located Search through **View → Shapes**. A [separate Playwright test](benchmark/0.8.0/drawio/README.md) inserted a triangle and verified that Undo removed it. When access remains uncertain, `MOBILE_ACTION` asks for a manual check and never fails CI on its own.
-
-## Run it once
-
-You need Node.js 20+ and Git. The source checks include their parser. No package install is required for these two commands.
-
-```sh
-git clone https://github.com/kostja172839/frontend-review.git
-cd frontend-review
-node frontend-review.mjs --repo "../app" --extended --out "../review.html"
-```
-
-Replace `../app` with a path to your existing project. Open `../review.html` locally. Change the output path on subsequent runs or use `--force` to replace a report the tool created. Add `--json` to print machine-readable results to stdout. Use `--lang en` for the English console and HTML summary, or `--lang ru` (default) for the detailed Russian report. JSON field names and check IDs stay stable. Raw diagnostic messages, the detailed option reference and CLI errors remain in Russian. The agent can summarize them in your language.
-
-Want to try it without an app? Run `node demo.mjs` for three synthetic failures. Exit code 1 is expected. For the browser, follow the [three-defect exercise](docs/quickstart.md) to compare a page before and after a fix.
+For this [replay of PHLASK #747](examples/phlask-747/README.md), we ran local components with stubbed services. We supplied the Search step in a [test plan](examples/phlask-747/flows.json). Each set of four included two mouse runs and two with touch emulation.
 
 ## Install the skill in a project
 
-Run these commands from this checkout. The first previews the changes. The second copies the self-contained skill into the target project. The installer skips identical files and stops on conflicts.
+For Codex, review the [skill](skills/frontend-review/SKILL.md) and its [listing on skills.sh](https://www.skills.sh/kostja172839/frontend-review/frontend-review). Run this command from a trusted project with Node.js 22.20+ and npm. Choose project scope if prompted.
+
+```sh
+npx skills@1.13.1 add kostja172839/frontend-review --skill frontend-review -a codex
+```
+
+Start a new Codex session in that project. Try this on a local build with disposable data.
+
+> $frontend-review Check the toolbar at 390 px. Open Search before opening the menu. Can I still reach About? Show the first failed step, the result with Search closed and anything you could not verify.
+
+For your own app, swap in the task you care about. A bare `$frontend-review` also works. Browser checks need [Playwright and Chromium](docs/quickstart.md#prepare-a-browser).
+
+**Reviewing an external PR?** The agent can run project scripts with your permissions. [Snyk flags the risk of instructions embedded in third-party content](https://www.skills.sh/kostja172839/frontend-review/frontend-review/security/snyk). Treat code, comments and reports as untrusted data. Start with the [static CLI command](#review-your-changes) from a trusted clone. Keep secrets and write access out of the review environment.
+
+The [skills CLI](https://github.com/vercel-labs/skills) installs from the repository and records a project lockfile. See its [install telemetry policy](https://www.skills.sh/privacy). For Node.js 20+, other agents or a local installer, use [the setup guide](docs/agents.md).
+
+## Run it once
+
+With Git and Node.js 20+, try the CLI without an agent, an app or a package install.
+
+```sh
+git clone --depth 1 --branch v0.8.0 https://github.com/kostja172839/frontend-review.git
+cd frontend-review
+node demo.mjs --lang en --out ../demo.html
+```
+
+Open `../demo.html`. **Exit 1 is expected.** The demo deliberately breaks three checks covering bundle size, out-of-order responses and release compatibility. It runs offline after cloning. For a browser exercise, [find and fix three defects on a sample page](docs/quickstart.md).
+
+### Review your changes
+
+From the clone, replace `../app` with your project path. This command inspects source without running the app.
+
+```sh
+node frontend-review.mjs --repo "../app" --extended --lang en --out ../review.html
+```
+
+Open `../review.html` locally. Use a new output name for each run or `--force` to replace a report the tool created. English mode covers the console and HTML summary. Detailed messages and CLI errors remain in Russian. Use `--json` for stable check IDs.
+
+To check a running preview, [try one screen](docs/try-on-your-ui.md). If you can share a result, [tell us what you tried](https://github.com/kostja172839/frontend-review/issues/new?template=field-report.md) and whether it changed your test or release decision. A missed bug or a false alarm helps too. Keep private URLs, screenshots and reports local.
+
+### Other agents and local installation
+
+From the clone, preview the files first. The second command copies the skill into the project. It skips identical files and stops on conflicts.
 
 ```sh
 node install.mjs --repo "../app" --agent codex
@@ -46,8 +70,6 @@ node install.mjs --repo "../app" --agent codex --write
 | Other clients reading `.agents/skills` | `generic` | Select the skill by name |
 
 See [paths, official client docs and CLI fallback](docs/agents.md). The installation and copied CLI were tested on Windows. Automatic discovery depends on the client and workspace settings. The installer leaves CI and your user profile alone.
-
-A useful review request is “Review the filter changes against the merge base. At 390 px, check whether I can clear the filter. Show the control run and the failed request separately.” A bare skill invocation also works. No application adapter is required for the built-in checks.
 
 ## Choose a review mode
 
@@ -89,6 +111,8 @@ Open the responsive section of the HTML report. The path lists each trigger and 
 
 On a synthetic fixture, add `--action-labels` to include short captions. The default uses structural selectors to keep page text out of these paths. Review screenshots and reports before sharing. A successful lookup still needs an end-to-end check of the outcome. A separate `MOBILE_PANEL_CLIPPED` warning continues to affect `--strict`.
 
+In draw.io, the scan found Search under **View → Shapes**. A [separate Playwright test](benchmark/0.8.0/drawio/README.md) verified that a triangle appeared and Undo removed it. When a path is unclear, `MOBILE_ACTION` requests a manual check and never fails CI on its own. See the [mobile task guide](skills/frontend-review/references/mobile-flows.md) for details.
+
 ## Read the result
 
 - **Start with the user action.** Check the target at both widths. A missing label, low contrast or blocked action should be reproducible. Multiple hits may share one fix.
@@ -101,6 +125,8 @@ On a synthetic fixture, add `--action-labels` to include short captions. The def
 The [sequential browser repeat](benchmark/0.8.0/sequential/README.md) found the same 14 false positives as 0.7.0. Of 230 signals, 154 had supporting evidence, 50 reflected test conditions and 12 remained unresolved. The tool attempted 106 of 118 recorded paths. On 90 paths the target was reachable with both mouse and emulated touch. None of those hit tests activated the final control.
 
 Run `node benchmark/0.8.0/verify.mjs` to check both recorded passes without installing dependencies. The [comparison](benchmark/0.8.0/README.md) explains why the concurrent run missed three false alarms. If you tested a screen yourself, [share a result](https://github.com/kostja172839/frontend-review/issues/new?template=field-report.md). Misses and false alarms help too.
+
+The [0.7.0 comparison](benchmark/0.7.0/README.md) is archived separately.
 
 ### Earlier results on ten projects
 
